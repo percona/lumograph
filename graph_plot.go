@@ -47,27 +47,46 @@ type HourlyGrid struct {
 	Width vg.Length
 }
 
+// xAxisStepHours returns the clock-aligned major-tick/grid interval for a span.
+func xAxisStepHours(spanHours float64) int {
+
+	switch {
+	case spanHours > 47*24:
+		return 24
+	case spanHours > 23*24:
+		return 48
+	case spanHours > 9*24:
+		return 24
+	case spanHours > 6*24:
+		return 12
+	case spanHours > 4*24:
+		return 8
+	case spanHours > 3*24:
+		return 6
+	case spanHours > 2*24:
+		return 4
+	case spanHours > 1*24:
+		return 3
+	default:
+		return 1
+	}
+}
+
 func (g HourlyGrid) Plot(canvas draw.Canvas, plt *plot.Plot) {
 
 	trX, _ := plt.Transforms(&canvas)
 	minX, maxX := plt.X.Min, plt.X.Max
 
-	t := time.Unix(int64(minX), 0).Local().Truncate(time.Hour)
-	if float64(t.Unix()) < minX {
-		t = t.Add(time.Hour)
-	}
-
-	for ; float64(t.Unix()) <= maxX; t = t.Add(time.Hour) {
-		if t.Hour()%2 == 0 {
-			x := trX(float64(t.Unix()))
-			canvas.StrokeLine2(draw.LineStyle{Color: g.Color, Width: g.Width}, x, canvas.Min.Y, x, canvas.Max.Y)
-		}
+	stepHours := xAxisStepHours((maxX - minX) / 3600)
+	for _, tick := range hourlyTicks(minX, maxX, stepHours) {
+		x := trX(tick.Value)
+		canvas.StrokeLine2(draw.LineStyle{Color: g.Color, Width: g.Width}, x, canvas.Min.Y, x, canvas.Max.Y)
 	}
 }
 
-// HourlyTicker places major x-axis ticks at a clock-aligned interval of
-// ceil(spanHours/24) hours so at most ~24 timestamp labels appear.
-// Dates (Jan 02) are shown under the first tick of each calendar day.
+// HourlyTicker places major x-axis ticks on the same clock-aligned interval as
+// HourlyGrid (via xAxisStepHours). Dates (Jan 02) are shown under the first
+// tick of each calendar day.
 type HourlyTicker struct{}
 
 func (HourlyTicker) Ticks(minVal, maxVal float64) []plot.Tick {
@@ -82,8 +101,7 @@ func (HourlyTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 	}
 
 	spanHours := (maxVal - minVal) / 3600
-	stepHours := max(1, int(math.Ceil(spanHours/24)))
-	ticks := hourlyTicks(minVal, maxVal, stepHours)
+	ticks := hourlyTicks(minVal, maxVal, xAxisStepHours(spanHours))
 
 	var prevDay time.Time
 
