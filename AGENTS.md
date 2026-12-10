@@ -15,25 +15,26 @@ high-quality PNG charts. It can also list available services and graph groups.
 
 ## Architecture
 
-Single `main` package split across focused files (not a monolith):
+Single `main` package, one file per job. Following `get-graphs` from the top:
+`main.go` → `config.go` → `get_graphs.go` → `pmm.go` / `chart.go` (→ `units.go`, `time_axis.go`).
 
-- `main.go` — entry point and the three `execute*` commands; `executeGetGraphs` loops over
-  the groups' graphs, counts failures and sets the exit code.
+- `main.go` — entry point; dispatches commands; the short `list-groups` and `list-services`.
 - `config.go` — `LumoConfig`, `loadConfig` (one flag set per command), token (flag/env),
   time range and duration parsing.
+- `get_graphs.go` — the `get-graphs` command in reading order: `executeGetGraphs` (group
+  loop, failure count, exit code), setup and flag validation, `renderGraphOnce` (file
+  name, de-duplication, "no data" handling).
+- `pmm.go` — everything that talks to PMM: shared `httpClient` (`-insecure-tls`),
+  `pmmRequest` (timeout, bearer token, redacted debug dumps), `fetchServices`, concurrent
+  VictoriaMetrics `query_range` requests, PromQL `$variable` substitution.
+- `chart.go` — draws one chart start to finish: fonts, series, legend table, PNG, and the
+  "no data" chart.
+- `units.go` — how each unit is shown, on the Y axis and in the legend (kept together so
+  they agree); Y-axis ticker and top.
+- `time_axis.go` — X-axis ticker: clock-aligned hour or minute ticks, date labels.
+- `types.go` — `GraphConfig`, `SeriesConfig`; shared with the generator.
 - `errors.go` — all sentinel (static) errors, grouped by concern.
-- `logger.go` — `zap` logger setup (debug toggles level/caller/stacktrace).
-- `httpclient.go` — shared `httpClient` (`-insecure-tls` disables TLS verification) and
-  `pmmRequest`, the one helper for PMM API calls (timeout, bearer token, redacted debug dumps).
-- `services.go` — `PMMService` and `fetchServices` (PMM inventory API).
-- `get_graphs.go` — `get-graphs` setup: service lookup, flag validation, embedded fonts,
-  and `renderGraphOnce` (output file name, de-duplication).
-- `graph_fetch.go` — VictoriaMetrics `query_range` requests; a graph's series run concurrently.
-- `graph_render.go` — draws one graph (plot, legend table) and writes the PNG.
-- `graph_plot.go` — plot primitives (palette, X/Y tickers, max line, series parsing and drawing).
-- `graph_legend.go` — the legend table (min/max/avg per series).
-- `utils.go` — value formatting, snake_case, PromQL `$variable` substitution.
-- `types.go` — `VMResponse`, `GraphConfig`, `SeriesConfig`, `TableRow`.
+- `logger.go` — `zap` logger setup (debug toggles level/caller/stacktrace); shared with the generator.
 - `rebuild-config.go` — `//go:build ignore` generator (run via `go generate`).
 - `lumographs.go` — **generated** (`// DO NOT EDIT`); `LumoGraphs map[string][]GraphConfig`.
 
@@ -71,7 +72,7 @@ go generate ./...
 ```
 
 PromQL expressions use placeholders interpolated at query time (see
-`substituteVariables` in `utils.go`): `$service_name`, `$ns_service_name`,
+`substituteVariables` in `pmm.go`): `$service_name`, `$ns_service_name`,
 `$interval`, `$node_name`, `$cluster`, `$replication_set`, `$set`, `$rs_nm`,
 `$database`, `$secondary` (always `.*`).
 
