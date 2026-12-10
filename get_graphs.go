@@ -66,7 +66,7 @@ func prepareGetGraphs(cfg *LumoConfig) error {
 	}
 
 	if err := os.MkdirAll(cfg.OutDir, 0o750); err != nil {
-		return fmt.Errorf("%w: '%s'", ErrCreateOutput, cfg.OutDir)
+		return fmt.Errorf("%w: '%s': %w", ErrCreateOutput, cfg.OutDir, err)
 	}
 
 	return nil

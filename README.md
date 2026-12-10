@@ -44,7 +44,8 @@ This is the primary functionality of Lumograph. It fetches the data from the rem
 - `-debug` : Enables verbose structured logging, including raw HTTP payloads and data structures.
 - `-end` : Absolute end time (`YYYY-MM-DD HH:MM:SS`). Defaults to now.
 - `-insecure-tls` : Disable TLS certificate verification (for self-signed certs)
-- `-interval` : The time interval for rates/averages. Defaults to `5m` (PMM default).
+- `-interval` : The time interval for rates/averages. Defaults to `5m` (PMM default). Must be shorter than the time range.
+- `-last` : Relative lookback window (e.g., `30m`, `12h`, `7d`). Cannot be combined with `-start`/`-end`.
 - `-node` : Must supply the node name if not automatically detected.
 - `-outdir` : Output directory for graphs. Defaults to service name.
 - `-replset` : MongoDB replica set name

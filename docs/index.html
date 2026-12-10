@@ -70,7 +70,8 @@ It is a single, statically compiled Go binary with embedded fonts and configurat
 <li><code>-debug</code> : Enables verbose structured logging, including raw HTTP payloads and data structures.</li>
 <li><code>-end</code> : Absolute end time (<code>YYYY-MM-DD HH:MM:SS</code>). Defaults to now.</li>
 <li><code>-insecure-tls</code> : Disable TLS certificate verification (for self-signed certs)</li>
-<li><code>-interval</code> : The time interval for rates/averages. Defaults to <code>5m</code> (PMM default).</li>
+<li><code>-interval</code> : The time interval for rates/averages. Defaults to <code>5m</code> (PMM default). Must be shorter than the time range.</li>
+<li><code>-last</code> : Relative lookback window (e.g., <code>30m</code>, <code>12h</code>, <code>7d</code>). Cannot be combined with <code>-start</code>/<code>-end</code>.</li>
 <li><code>-node</code> : Must supply the node name if not automatically detected.</li>
 <li><code>-outdir</code> : Output directory for graphs. Defaults to service name.</li>
 <li><code>-replset</code> : MongoDB replica set name</li>

@@ -174,36 +174,76 @@ type CustomYTicker struct {
 
 func (t CustomYTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 
+	// Byte units: place ticks on round numbers of one byte unit (ie: 2 MB, 4 MB),
+	// not on round decimal values that print as 2.38 MB.
+	if base := byteBase(t.Unit); base > 0 {
+		return byteTicks(minVal, maxVal, base)
+	}
+
 	ticks := plot.DefaultTicks{}.Ticks(minVal, maxVal)
 	for i := range ticks {
 		if ticks[i].Label == "" {
 			continue // Skip minor ticks
 		}
 
-		val := ticks[i].Value
-		absVal := math.Abs(val)
-
-		var labelStr string
-
-		switch {
-		case absVal >= 1000000:
-			labelStr = fmt.Sprintf("%.1fM", val/1000000)
-		case absVal >= 1000:
-			labelStr = fmt.Sprintf("%.1fK", val/1000)
-		case absVal <= 1 && maxVal <= 1:
-			labelStr = fmt.Sprintf("%.4f", val)
-		default:
-			labelStr = fmt.Sprintf("%.0f", val)
-		}
-
-		if t.Unit == ops_str {
-			labelStr += " ops/s"
-		}
-
-		ticks[i].Label = labelStr
+		ticks[i].Label = t.label(ticks[i].Value, maxVal)
 	}
 
 	return ticks
+}
+
+// byteTicks picks one unit for the whole axis from the largest value, lets
+// DefaultTicks choose round numbers in that unit, and labels them all with it.
+func byteTicks(minVal, maxVal, base float64) []plot.Tick {
+
+	scale, i := 1.0, 0
+	for math.Max(math.Abs(minVal), math.Abs(maxVal))/scale >= base && i < len(byteSuffixes)-1 {
+		scale *= base
+		i++
+	}
+
+	ticks := plot.DefaultTicks{}.Ticks(minVal/scale, maxVal/scale)
+	for j := range ticks {
+		if ticks[j].Label != "" {
+			ticks[j].Label = fmt.Sprintf("%.4g %s", ticks[j].Value, byteSuffixes[i])
+		}
+
+		ticks[j].Value *= scale
+	}
+
+	return ticks
+}
+
+// label formats a Y-axis tick in the same unit as the legend table (formatValue)
+func (t CustomYTicker) label(val, maxVal float64) string {
+
+	switch t.Unit {
+	case percent_str:
+		return fmt.Sprintf("%.4g%%", val)
+	case percentunit_str:
+		return fmt.Sprintf("%.4g%%", val*100)
+	}
+
+	absVal := math.Abs(val)
+
+	var labelStr string
+
+	switch {
+	case absVal >= 1000000:
+		labelStr = fmt.Sprintf("%.1fM", val/1000000)
+	case absVal >= 1000:
+		labelStr = fmt.Sprintf("%.1fK", val/1000)
+	case absVal <= 1 && maxVal <= 1:
+		labelStr = fmt.Sprintf("%.4f", val)
+	default:
+		labelStr = fmt.Sprintf("%.0f", val)
+	}
+
+	if t.Unit == ops_str {
+		labelStr += " ops/s"
+	}
+
+	return labelStr
 }
 
 // SeriesData represents the data for a single series

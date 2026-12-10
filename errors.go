@@ -28,6 +28,7 @@ var (
 	ErrUnexpectedHTTPStatus = errors.New("unexpected HTTP status")
 	ErrAPIStatus            = errors.New("API status")
 	ErrFetchServices        = errors.New("error fetching services")
+	ErrParsingJSON          = errors.New("error parsing JSON")
 )
 
 // PMM Auto-Discovery Errors
@@ -48,18 +49,4 @@ var (
 	ErrQueryFailed        = errors.New("every query for this graph failed")
 	ErrInvalidValueLength = errors.New("invalid value length")
 	ErrInvalidValueType   = errors.New("invalid value type")
-)
-
-// Dashboard Fetching Errors
-var (
-	ErrSourceNotFound = errors.New("source path not found")
-	ErrNoYamlFiles    = errors.New("no valid yaml source files found")
-	ErrParsingYaml    = errors.New("error parsing YAML")
-	ErrSubdirParse    = errors.New("error parsing subdir from name")
-	ErrFetchingURL    = errors.New("error fetching URL")
-	ErrHTTPDownload   = errors.New("could not download")
-	ErrReadingResp    = errors.New("error reading response")
-	ErrParsingJSON    = errors.New("error parsing JSON")
-	ErrMarshalJSON    = errors.New("error marshaling JSON")
-	ErrWritingFile    = errors.New("error writing file")
 )

@@ -11,10 +11,8 @@ import (
 func formatValue(val float64, unit string) string {
 
 	switch unit {
-	case bytes_str:
-		return formatBytes(val, 1024)
-	case decbytes_str:
-		return formatBytes(val, 1000)
+	case bytes_str, decbytes_str:
+		return formatBytes(val, byteBase(unit))
 	case percent_str:
 		return fmt.Sprintf("%.2f%%", val)
 	case percentunit_str:
@@ -26,18 +24,31 @@ func formatValue(val float64, unit string) string {
 	}
 }
 
+var byteSuffixes = []string{"B", "KB", "MB", "GB", "TB"}
+
+// byteBase returns the multiplier between byte units, or 0 if unit isn't a byte unit.
+func byteBase(unit string) float64 {
+
+	switch unit {
+	case bytes_str:
+		return 1024
+	case decbytes_str:
+		return 1000
+	default:
+		return 0
+	}
+}
+
 // formatBytes scales val by base (1024 or 1000) and formats to 2 decimal places.
 func formatBytes(val, base float64) string {
 
-	suffixes := []string{"B", "KB", "MB", "GB", "TB"}
-
 	i := 0
-	for math.Abs(val) >= base && i < len(suffixes)-1 {
+	for math.Abs(val) >= base && i < len(byteSuffixes)-1 {
 		val /= base
 		i++
 	}
 
-	return fmt.Sprintf("%.2f %s", val, suffixes[i])
+	return fmt.Sprintf("%.2f %s", val, byteSuffixes[i])
 }
 
 // formatDefault formats val with commas and decimal places based on magnitude.
