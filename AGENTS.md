@@ -9,7 +9,7 @@ high-quality PNG charts. It can also list available services and graph groups.
 - **Language**: Go (see `go.mod`, currently 1.26+)
 - **Logging**: `go.uber.org/zap` (structured, colored dev logger)
 - **Plotting**: `gonum.org/v1/plot`
-- **Fonts**: Inter (Medium/Bold) TTFs embedded via `//go:embed` (`resources/fonts/`)
+- **Fonts**: gonum/plot's built-in Liberation Sans (no font files)
 - **Config generation**: `gopkg.in/yaml.v3`
 - **Data source**: VictoriaMetrics / any Prometheus-compatible `query_range` API
 

@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"go.uber.org/zap"
+	"gonum.org/v1/plot"
 )
 
 // executeGetGraphs renders every graph of every requested group into cfg.OutDir.
@@ -78,10 +79,8 @@ func resolveGetGraphsConfig(cfg *LumoConfig) error {
 		return fmt.Errorf("error: %w", err)
 	}
 
-	// Register the embedded fonts used for the legend table before any rendering
-	if err := initFonts(); err != nil {
-		return fmt.Errorf("%w: %w", ErrInitFonts, err)
-	}
+	// Default font for titles and axes; the legend table sets its own
+	plot.DefaultFont = mediumFont
 
 	// Look up the service; a failed request is reported as-is, not as "not found"
 	services, err := fetchServices(cfg)

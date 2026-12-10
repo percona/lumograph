@@ -32,7 +32,6 @@ var (
 
 // Graphing & Plotting Errors
 var (
-	ErrInitFonts          = errors.New("error initializing fonts")
 	ErrNoValidPoints      = errors.New("no valid points found")
 	ErrCreateOutput       = errors.New("creating output")
 	ErrSavePlot           = errors.New("saving plot")

@@ -5,7 +5,7 @@
 # Lumograph
 
 **Lumograph** is a vibe-coded replacement for the Grafana renderer plugin when used with 'Percona Monitoring and Management'.
-It is a single, statically compiled Go binary with embedded fonts and configurations to render timeseries data as PNG images.
+It is a single, statically compiled Go binary with built-in fonts and embedded configurations to render timeseries data as PNG images.
 
 ---
 

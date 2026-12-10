@@ -4,7 +4,6 @@
 package main
 
 import (
-	_ "embed"
 	"fmt"
 	"image/color"
 	"math"
@@ -16,7 +15,6 @@ import (
 
 	"go.uber.org/zap"
 	xfont "golang.org/x/image/font"
-	"golang.org/x/image/font/opentype"
 	"gonum.org/v1/plot"
 	"gonum.org/v1/plot/font"
 	"gonum.org/v1/plot/plotter"
@@ -26,43 +24,10 @@ import (
 	"gonum.org/v1/plot/vg/vgimg"
 )
 
-//go:embed resources/fonts/Inter_18pt-Medium.ttf
-var mediumFontTTF []byte
+// Chart text uses gonum's built-in Liberation Sans, so no font files are needed
+var mediumFont = font.Font{Typeface: "Liberation", Variant: "Sans", Size: vg.Points(10)}
 
-//go:embed resources/fonts/Inter_18pt-Bold.ttf
-var boldFontTTF []byte
-
-var mediumFont = font.Font{Typeface: "Medium", Size: vg.Points(10)}
-
-var boldFont = font.Font{Typeface: "Bold", Weight: xfont.WeightBold, Size: vg.Points(10)}
-
-func initFonts() error {
-
-	ttf, err := opentype.Parse(mediumFontTTF)
-	if err != nil {
-		return fmt.Errorf("error parsing embedded font: %w", err)
-	}
-
-	ttfBold, err := opentype.Parse(boldFontTTF)
-	if err != nil {
-		return fmt.Errorf("error parsing embedded bold font: %w", err)
-	}
-
-	font.DefaultCache.Add([]font.Face{
-		{
-			Font: mediumFont,
-			Face: ttf,
-		},
-		{
-			Font: boldFont,
-			Face: ttfBold,
-		},
-	})
-
-	plot.DefaultFont = mediumFont
-
-	return nil
-}
+var boldFont = font.Font{Typeface: "Liberation", Variant: "Sans", Weight: xfont.WeightBold, Size: vg.Points(10)}
 
 // Palette is a slice of Color{}s derived from Grafana's "classic" palette
 var Palette = []color.Color{
