@@ -67,6 +67,19 @@ func xAxisStepHours(spanHours float64) int {
 	}
 }
 
+// xAxisStepMinutes returns the major-tick interval for spans of 2 hours or less.
+func xAxisStepMinutes(spanHours float64) int {
+
+	switch {
+	case spanHours > 1:
+		return 15
+	case spanHours > 0.5:
+		return 10
+	default:
+		return 5
+	}
+}
+
 // TimeAxisTicker places major x-axis ticks on a clock-aligned interval (see
 // xAxisStepHours); the plot's grid draws its vertical lines at these ticks.
 // Dates (Jan 02) are shown under the first tick of each calendar day.
@@ -83,8 +96,15 @@ func (TimeAxisTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 		}}
 	}
 
+	var ticks []plot.Tick
+
+	// Windows of 2 hours or less get minute ticks; whole hours could be too few, or none
 	spanHours := (maxVal - minVal) / 3600
-	ticks := wallClockTicks(minVal, maxVal, xAxisStepHours(spanHours))
+	if spanHours <= 2 {
+		ticks = minuteTicks(minVal, maxVal, xAxisStepMinutes(spanHours))
+	} else {
+		ticks = wallClockTicks(minVal, maxVal, xAxisStepHours(spanHours))
+	}
 
 	var prevDay time.Time
 
@@ -136,6 +156,27 @@ func wallClockTicks(minVal, maxVal float64, stepHours int) []plot.Tick {
 		}
 
 		t = next
+	}
+
+	return ticks
+}
+
+// minuteTicks returns ticks from minVal to maxVal every stepMinutes minutes,
+// aligned to the local clock (ie: 10:15, 10:30, 10:45 for a 15-minute step).
+func minuteTicks(minVal, maxVal float64, stepMinutes int) []plot.Tick {
+
+	var ticks []plot.Tick
+
+	m := time.Unix(int64(minVal), 0).Local()
+	step := time.Duration(stepMinutes) * time.Minute
+
+	t := time.Date(m.Year(), m.Month(), m.Day(), m.Hour(), m.Minute()/stepMinutes*stepMinutes, 0, 0, time.Local)
+	if float64(t.Unix()) < minVal {
+		t = t.Add(step)
+	}
+
+	for ; float64(t.Unix()) <= maxVal; t = t.Add(step) {
+		ticks = append(ticks, plot.Tick{Value: float64(t.Unix()), Label: " "})
 	}
 
 	return ticks

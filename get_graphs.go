@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -64,11 +65,6 @@ func resolveGetGraphsConfig(cfg *LumoConfig) error {
 		cfg.ClusterName = service.ClusterName
 	}
 
-	// MongoDB replset graph group requires the -replset flag
-	if _, exists := cfg.Groups["replset"]; exists && cfg.ReplSet == "" {
-		return fmt.Errorf("%w: -replset flag is required", ErrFlagRequired)
-	}
-
 	if cfg.OutDir == "" {
 		cfg.OutDir = cfg.Service
 	}
@@ -81,7 +77,8 @@ func resolveGetGraphsConfig(cfg *LumoConfig) error {
 }
 
 // renderGraphOnce picks the graph's file name, skips graphs already written in
-// this run, and then fetches, draws and saves it.
+// this run, and then fetches, draws and saves it. ErrNoData means a "no data"
+// chart was saved instead.
 func renderGraphOnce(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]GraphConfig) error {
 
 	// Name the file after the last " - " part of the raw title that isn't only a
@@ -124,13 +121,21 @@ func renderGraphOnce(cfg *LumoConfig, graphConfig *GraphConfig, written map[stri
 
 	zap.S().Infof("Generating graph '%s'", graphConfig.Title)
 
-	if err := fetchAndWriteGraph(cfg, graphConfig, outputFile); err != nil {
-		return err
+	err := fetchAndWriteGraph(cfg, graphConfig, outputFile)
+
+	// An empty or failed graph still gets a "no data" chart, so an image left by
+	// an earlier run can't be mistaken for this run's time range
+	if errors.Is(err, ErrNoData) || errors.Is(err, ErrQueryFailed) {
+		if writeErr := writeNoDataGraph(cfg, graphConfig.Title, outputFile); writeErr != nil {
+			return writeErr
+		}
 	}
 
-	written[outputFile] = *graphConfig
+	if err == nil || errors.Is(err, ErrNoData) {
+		written[outputFile] = *graphConfig
+	}
 
-	return nil
+	return err
 }
 
 func validateGetGraphsFlags(cfg *LumoConfig) error {
@@ -141,6 +146,13 @@ func validateGetGraphsFlags(cfg *LumoConfig) error {
 
 	if len(cfg.Groups) == 0 {
 		return fmt.Errorf("%w: -groups flag is required", ErrFlagRequired)
+	}
+
+	// The MongoDB replset and sharding groups filter on the replica set name
+	for _, group := range []string{"replset", "sharding"} {
+		if _, exists := cfg.Groups[group]; exists && cfg.ReplSet == "" {
+			return fmt.Errorf("%w: -replset flag is required for the %s group", ErrFlagRequired, group)
+		}
 	}
 
 	interval, err := parseDuration(cfg.Interval)

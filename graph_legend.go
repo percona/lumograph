@@ -10,7 +10,7 @@ import (
 )
 
 // drawLegendTable is responsible for drawing the legend table at the bottom of the image
-func drawLegendTable(tableCanvas draw.Canvas, rows []TableRow, unit string) {
+func drawLegendTable(tableCanvas draw.Canvas, rows []TableRow) {
 
 	// Define the text styles for the legend table
 	styleNormal := text.Style{Font: mediumFont, Color: color.Black, Handler: plot.DefaultTextHandler}
@@ -52,8 +52,8 @@ func drawLegendTable(tableCanvas draw.Canvas, rows []TableRow, unit string) {
 		tableCanvas.FillText(styleNormal, vg.Point{X: colName, Y: y}, row.Legend)
 
 		// Draw the min, max, and average values text
-		tableCanvas.FillText(styleNormal, vg.Point{X: colMin, Y: y}, formatValue(row.Min, unit))
-		tableCanvas.FillText(styleNormal, vg.Point{X: colMax, Y: y}, formatValue(row.Max, unit))
-		tableCanvas.FillText(styleNormal, vg.Point{X: colAvg, Y: y}, formatValue(row.Avg, unit))
+		tableCanvas.FillText(styleNormal, vg.Point{X: colMin, Y: y}, formatValue(row.Min, row.Unit))
+		tableCanvas.FillText(styleNormal, vg.Point{X: colMax, Y: y}, formatValue(row.Max, row.Unit))
+		tableCanvas.FillText(styleNormal, vg.Point{X: colAvg, Y: y}, formatValue(row.Avg, row.Unit))
 	}
 }

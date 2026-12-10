@@ -83,7 +83,7 @@ func executeListServices(cfg *LumoConfig) {
 }
 
 // executeGetGraphs renders every graph of every requested group into cfg.OutDir.
-// Graphs that return no data are skipped with a warning, not counted as failures.
+// A graph with no data gets a "no data" chart and a warning; other errors are failures.
 func executeGetGraphs(cfg *LumoConfig) {
 
 	if err := resolveGetGraphsConfig(cfg); err != nil {
@@ -93,9 +93,10 @@ func executeGetGraphs(cfg *LumoConfig) {
 	// Output path -> every chart written so far
 	written := make(map[string]GraphConfig)
 
-	failed := 0
+	failed, noData := 0, 0
 
-	for group := range cfg.Groups {
+	// Sorted, so name.png vs name_2.png is the same on every run
+	for _, group := range slices.Sorted(maps.Keys(cfg.Groups)) {
 
 		graphs, exists := LumoGraphs[group]
 		if !exists {
@@ -113,7 +114,9 @@ func executeGetGraphs(cfg *LumoConfig) {
 			switch {
 			case err == nil:
 			case errors.Is(err, ErrNoData):
-				zap.S().Warnf("skipping graph '%s': %v", graph.Title, err)
+				zap.S().Warnf("graph '%s': %v", graph.Title, err)
+
+				noData++
 			default:
 				zap.S().Errorf("error generating graph '%s': %v", graph.Title, err)
 
@@ -127,7 +130,8 @@ func executeGetGraphs(cfg *LumoConfig) {
 		zap.S().Fatalf("%v: %d failed, %d saved", ErrGraphsFailed, failed, len(written))
 	}
 
-	if len(written) == 0 {
+	// Only "no data" charts: likely the wrong service, node or time range
+	if len(written) == noData {
 		zap.S().Fatal(ErrNoGraphsSaved)
 	}
 }

@@ -79,7 +79,7 @@ func pmmRequest(cfg *LumoConfig, method, path string, query url.Values, out any)
 
 	if cfg.Debug {
 		if dump, err := httputil.DumpResponse(resp, true); err == nil {
-			zap.S().Debugf("--- DEBUG: HTTP Response ---\n%s\n----------------------------", dump)
+			zap.S().Debugf("--- DEBUG: HTTP Response for %s ---\n%s\n----------------------------", reqURL, dump)
 		}
 	}
 

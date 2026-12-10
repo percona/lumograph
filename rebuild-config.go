@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -45,6 +46,17 @@ type GrafanaPanel struct {
 		Defaults struct {
 			Unit string `json:"unit"`
 		} `json:"defaults"`
+		// Per-series settings; options is a name or /regex/ for byName and byRegexp
+		Overrides []struct {
+			Matcher struct {
+				ID      string `json:"id"`
+				Options any    `json:"options"`
+			} `json:"matcher"`
+			Properties []struct {
+				ID    string `json:"id"`
+				Value any    `json:"value"`
+			} `json:"properties"`
+		} `json:"overrides"`
 	} `json:"fieldConfig"`
 	Type  string `json:"type"`
 	Title string `json:"title"`
@@ -305,8 +317,14 @@ func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) ([]Grap
 				// Replace some PromQL variables that don't matter to us
 				cleanExpr = strings.ReplaceAll(cleanExpr, "$environment", ".*")
 
+				// Upstream bug: this series is a 0-1 fraction on a 0-100 percent graph
+				if p.Title == "CPU Usage" && t.LegendFormat == "Max Core Utilization" {
+					cleanExpr = "(" + cleanExpr + ") * 100"
+				}
+
 				series = append(series, SeriesConfig{
 					Legend: t.LegendFormat,
+					Unit:   seriesUnit(&p, t.LegendFormat),
 					Expr:   cleanExpr,
 				})
 			}
@@ -336,6 +354,41 @@ func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) ([]Grap
 	}
 
 	return lumoConfigs, missing
+}
+
+// seriesUnit returns the unit a panel override sets for the series with this
+// legend (matched by name or /regex/, like Grafana), or "" for the panel's unit.
+func seriesUnit(p *GrafanaPanel, legend string) string {
+
+	unit := ""
+
+	for _, o := range p.FieldConfig.Overrides {
+
+		opt, _ := o.Matcher.Options.(string)
+
+		switch o.Matcher.ID {
+		case "byName":
+			if opt != legend {
+				continue
+			}
+		case "byRegexp":
+			re, err := regexp.Compile(strings.TrimSuffix(strings.TrimPrefix(opt, "/"), "/"))
+			if err != nil || !re.MatchString(legend) {
+				continue
+			}
+		default:
+			continue
+		}
+
+		// Later overrides win, as in Grafana
+		for _, prop := range o.Properties {
+			if v, ok := prop.Value.(string); ok && prop.ID == "unit" {
+				unit = v
+			}
+		}
+	}
+
+	return unit
 }
 
 // saveGraphConfigs writes out graphs.go, containing the native struct definitions
@@ -374,6 +427,11 @@ func saveGraphConfigs(grouped map[string][]GraphConfig) error {
 			for _, s := range c.Series {
 				fmt.Fprintf(&sb, "\t\t\t\t{\n")
 				fmt.Fprintf(&sb, "\t\t\t\t\tLegend: %q,\n", s.Legend)
+
+				if s.Unit != "" {
+					fmt.Fprintf(&sb, "\t\t\t\t\tUnit: %q,\n", s.Unit)
+				}
+
 				fmt.Fprintf(&sb, "\t\t\t\t\tExpr:   %q,\n", s.Expr)
 				fmt.Fprintf(&sb, "\t\t\t\t},\n")
 			}

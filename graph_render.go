@@ -66,7 +66,11 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 	// Initialize the global maximum Y value for the plot
 	globalMaxY := -math.MaxFloat64
 
+	// Each failed query is logged by fetchAllSeries; a graph missing a series is a failure
 	responses, failed := fetchAllSeries(cfg, graph.Series)
+	if failed > 0 {
+		return fmt.Errorf("%w (%d of %d queries)", ErrQueryFailed, failed, len(graph.Series))
+	}
 
 	colorIdx := 0
 
@@ -112,8 +116,14 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 			}
 
 			// Add the series data to the table rows for the legend table
+			rowUnit := graph.Unit
+			if s.Unit != "" {
+				rowUnit = s.Unit
+			}
+
 			tableRows = append(tableRows, TableRow{
 				Legend: legendText,
+				Unit:   rowUnit,
 				Color:  seriesColor,
 				Min:    seriesData.Min,
 				Max:    seriesData.Max,
@@ -122,13 +132,8 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 		}
 	}
 
-	// Don't write an empty chart. If any query failed, the server error is a
-	// failure, not an empty graph.
+	// Don't write an empty chart
 	if len(tableRows) == 0 {
-		if failed > 0 {
-			return fmt.Errorf("%w (%d of %d queries)", ErrQueryFailed, failed, len(graph.Series))
-		}
-
 		return ErrNoData
 	}
 
@@ -170,7 +175,7 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 	}
 
 	// Draw the legend table canvas
-	drawLegendTable(draw.Crop(dc, 0, 0, 0, -(4*vg.Inch)), tableRows, graph.Unit)
+	drawLegendTable(draw.Crop(dc, 0, 0, 0, -(4*vg.Inch)), tableRows)
 
 	// Create the output file image
 	f, err := os.Create(output) // #nosec
@@ -185,6 +190,39 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 	}
 
 	zap.S().Infof("  -> Saved chart to '%s'", output)
+
+	return nil
+}
+
+// writeNoDataGraph saves a chart with only the title and "No data" for the
+// time range, in place of an image left by an earlier run.
+func writeNoDataGraph(cfg *LumoConfig, title, output string) error {
+
+	p := plot.New()
+	p.Title.Text = title
+	p.Title.Padding = 20
+	p.HideAxes()
+
+	p.X.Min, p.X.Max, p.Y.Min, p.Y.Max = 0, 1, 0, 1
+
+	msg := fmt.Sprintf("No data from %s to %s", cfg.Start.Format(timeFormat), cfg.End.Format(timeFormat))
+
+	labels, err := plotter.NewLabels(plotter.XYLabels{XYs: plotter.XYs{{X: 0.5, Y: 0.5}}, Labels: []string{msg}})
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSavePlot, err)
+	}
+
+	labels.TextStyle[0].Font = p.X.Label.TextStyle.Font // same font as the chart text
+	labels.TextStyle[0].XAlign = draw.XCenter
+	labels.TextStyle[0].YAlign = draw.YCenter
+
+	p.Add(labels)
+
+	if err := p.Save(12*vg.Inch, 4*vg.Inch, output); err != nil {
+		return fmt.Errorf("%w: %w", ErrSavePlot, err)
+	}
+
+	zap.S().Infof("  -> Saved 'no data' chart to '%s'", output)
 
 	return nil
 }

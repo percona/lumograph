@@ -48,7 +48,7 @@ This is the primary functionality of Lumograph. It fetches the data from the rem
 - `-last` : Relative lookback window (e.g., `30m`, `12h`, `7d`). Cannot be combined with `-start`/`-end`.
 - `-node` : Must supply the node name if not automatically detected.
 - `-outdir` : Output directory for graphs. Defaults to service name.
-- `-replset` : MongoDB replica set name
+- `-replset` : MongoDB replica set name (required for the `replset` and `sharding` groups)
 - `-start` : Absolute start time (`YYYY-MM-DD HH:MM:SS`). Defaults to 24 hours before `-end`.
 
 

@@ -786,7 +786,7 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 				{
 					Legend: "Max Core Utilization",
-					Expr:   "clamp_max(max by (node_name) (sum  by (cpu,node_name) ( (clamp_max(rate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[$interval]),1)) or (clamp_max(irate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[5m]),1)) )),1)",
+					Expr:   "(clamp_max(max by (node_name) (sum  by (cpu,node_name) ( (clamp_max(rate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[$interval]),1)) or (clamp_max(irate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[5m]),1)) )),1)) * 100",
 				},
 			},
 		},
@@ -800,6 +800,7 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 				{
 					Legend: "Max CPU Core Utilization",
+					Unit:   "percentunit",
 					Expr:   "clamp_max(max by (node_name) (sum  by (cpu,node_name) ( (clamp_max(rate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[$interval]),1)) or (clamp_max(irate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[5m]),1)) )),1)",
 				},
 				{
@@ -1238,6 +1239,7 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 				{
 					Legend: "Paused due to Flow Control",
+					Unit:   "percentunit",
 					Expr:   "avg by (service_name) ((rate(mysql_global_status_wsrep_flow_control_paused_ns{service_name=~\"$service_name\"}[$interval]) or irate(mysql_global_status_wsrep_flow_control_paused_ns{service_name=~\"$service_name\"}[5m])))/1000000000",
 				},
 			},
@@ -1348,6 +1350,7 @@ var LumoGraphs = map[string][]GraphConfig{
 			Series: []SeriesConfig{
 				{
 					Legend: "fc_count",
+					Unit:   "short",
 					Expr:   "max by ()(rate(mongodb_ss_flowControl_isLaggedCount{service_name=~\"$service_name\"}[$interval]))",
 				},
 				{
@@ -1482,6 +1485,7 @@ var LumoGraphs = map[string][]GraphConfig{
 			Series: []SeriesConfig{
 				{
 					Legend: "fc_count",
+					Unit:   "short",
 					Expr:   "max by ()(rate(mongodb_ss_flowControl_isLaggedCount{service_name=~\"$service_name\"}[$interval]))",
 				},
 				{
