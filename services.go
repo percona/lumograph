@@ -1,36 +1,25 @@
 package main
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
-	"net/http/httputil"
 	"net/url"
 	"os"
 	"slices"
 	"sort"
 	"strings"
-	"time"
-
-	"go.uber.org/zap"
 )
 
 //nolint:tagliatelle // JSON is returned by Grafana
 type PMMService struct {
-	ServiceName    string `json:"service_name"`
-	ServiceType    string `json:"service_type"`
-	NodeName       string `json:"node_name"`
-	ClusterName    string `json:"cluster"`
-	ReplicationSet string `json:"replication_set"`
+	ServiceName string `json:"service_name"`
+	ServiceType string `json:"service_type"`
+	NodeName    string `json:"node_name"`
+	ClusterName string `json:"cluster"`
 }
 
 func getPmmServices(endpoint, token string, debug bool) ([]PMMService, error) {
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Handle trailing slash in endpoint URL
 	urlPath, err := url.JoinPath(strings.TrimRight(endpoint, "/"), "v1/management/services")
@@ -38,49 +27,12 @@ func getPmmServices(endpoint, token string, debug bool) ([]PMMService, error) {
 		return nil, fmt.Errorf("%w: %w", ErrCreateRequest, err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlPath, http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrCreateRequest, err)
-	}
-
-	req.Header.Set("Authorization", "Bearer "+token)
-
-	if debug {
-		dump, err := httputil.DumpRequestOut(req, true)
-		if err == nil {
-			zap.S().Debugf("--- DEBUG: HTTP Request ---\n%s\n---------------------------", dump)
-		}
-	}
-
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrFetchServices, err)
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	if debug {
-		dump, err := httputil.DumpResponse(resp, true)
-		if err == nil {
-			zap.S().Debugf("--- DEBUG: HTTP Response ---\n%s\n---------------------------", dump)
-		}
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: %d", ErrUnexpectedHTTPStatus, resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrReadResponse, err)
-	}
-
 	var response struct {
 		Services []PMMService `json:"services"`
 	}
 
-	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrParsingJSON, err)
+	if err := pmmRequest(http.MethodGet, urlPath, token, debug, &response); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrFetchServices, err)
 	}
 
 	return response.Services, nil
@@ -88,11 +40,11 @@ func getPmmServices(endpoint, token string, debug bool) ([]PMMService, error) {
 
 // Query PMM to get a list of all services, and display the result grouped by
 // service type, with each group sorted by service name.
-func listServices(endpoint, token string, debug bool) {
+func listServices(endpoint, token string, debug bool) error {
 
 	services, err := getPmmServices(endpoint, token, debug)
 	if err != nil {
-		zap.S().Fatalf("Failed to retrieve services: %v", err)
+		return err
 	}
 
 	// Group the services by their type
@@ -119,6 +71,8 @@ func listServices(endpoint, token string, debug bool) {
 			_, _ = fmt.Fprintf(os.Stdout, "  - %s\n", name)
 		}
 	}
+
+	return nil
 }
 
 func getServiceByName(endpoint, token, serviceName string) (PMMService, error) {

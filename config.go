@@ -3,13 +3,12 @@ package main
 import (
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
 )
 
 // LumoConfig is the global application configuration derived from CLI flags
@@ -46,7 +45,25 @@ const (
 // lastDurationRe is a regular expression to parse the last duration flag
 var lastDurationRe = regexp.MustCompile(`^([1-9]\d*)([mhd])$`)
 
-func parseFlags() (string, LumoConfig) {
+// intervalRe matches a PromQL duration such as 30s, 5m or 1h30m; -interval is
+// used both as the query step and inside range selectors like [$interval]
+var (
+	intervalRe     = regexp.MustCompile(`^(\d+(ms|s|m|h|d|w|y))+$`)
+	intervalPartRe = regexp.MustCompile(`(\d+)(ms|s|m|h|d|w|y)`)
+)
+
+// promUnits are the PromQL duration units; a year is always 365 days
+var promUnits = map[string]time.Duration{
+	"ms": time.Millisecond,
+	"s":  time.Second,
+	"m":  time.Minute,
+	"h":  time.Hour,
+	"d":  24 * time.Hour,
+	"w":  7 * 24 * time.Hour,
+	"y":  365 * 24 * time.Hour,
+}
+
+func parseFlags() (string, LumoConfig, error) {
 
 	if len(os.Args) < 2 {
 		printUsage()
@@ -86,23 +103,30 @@ func parseFlags() (string, LumoConfig) {
 
 	configureHTTPClient(cfg.InsecureTLS)
 
-	if command == getGraphsCommand || command == listServicesCommand {
-		cfg.Token = resolveToken(cfg.Token, "PMM_TOKEN")
-	}
+	var err error
 
-	if command == getGraphsCommand {
-		cfg.Start, cfg.End = resolveTimeRanges(startStr, endStr, lastStr)
+	switch command {
+	case getGraphsCommand:
+		if cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN"); err != nil {
+			return command, cfg, err
+		}
+
+		if cfg.Start, cfg.End, err = resolveTimeRanges(startStr, endStr, lastStr); err != nil {
+			return command, cfg, err
+		}
+
 		cfg.Groups = parseGroups(groupsStr)
-	}
 
-	if command == dipperSyncCommand {
-		cfg.DipperToken = resolveToken(cfg.DipperToken, "DIPPER_TOKEN")
+	case listServicesCommand:
+		cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN")
+	case dipperSyncCommand:
+		cfg.DipperToken, err = resolveToken(cfg.DipperToken, "DIPPER_TOKEN")
 
 		// The sole positional argument is the directory of images to upload
 		cfg.SyncDir = activeCmd.Arg(0)
 	}
 
-	return command, cfg
+	return command, cfg, err
 }
 
 func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string) (*flag.FlagSet, *flag.FlagSet, *flag.FlagSet, *flag.FlagSet) {
@@ -158,60 +182,58 @@ func dipperSyncUsage(fs *flag.FlagSet) func() {
 
 // resolveToken returns the token from the -token flag, falling back to the
 // named environment variable. Providing both is an error.
-func resolveToken(cliToken, envVar string) string {
+func resolveToken(cliToken, envVar string) (string, error) {
 
 	envToken := os.Getenv(envVar)
 	if cliToken != "" && envToken != "" {
-		zap.S().Fatalf("error: both -token flag and %s environment variable are set. Please provide only one.", envVar)
+		return "", fmt.Errorf("%w: -token and %s", ErrConflictingToken, envVar)
 	}
 
 	if cliToken == "" {
-		return envToken
+		return envToken, nil
 	}
 
-	return cliToken
+	return cliToken, nil
 }
 
-func resolveTimeRanges(startStr, endStr, lastStr string) (time.Time, time.Time) {
+func resolveTimeRanges(startStr, endStr, lastStr string) (time.Time, time.Time, error) {
+
+	now := time.Now()
 
 	if lastStr != "" {
 		if startStr != "" || endStr != "" {
-			zap.S().Fatalf("%v", ErrConflictingTimeFlags)
+			return time.Time{}, time.Time{}, ErrConflictingTimeFlags
 		}
 
 		dur, err := parseLastDuration(lastStr)
 		if err != nil {
-			zap.S().Fatalf("%v", err)
+			return time.Time{}, time.Time{}, err
 		}
 
-		end := time.Now()
-
-		return end.Add(-dur), end
+		return now.Add(-dur), now, nil
 	}
 
-	var start, end time.Time
+	start, end := now.Add(-24*time.Hour), now
 
 	var err error
 
-	if startStr == "" {
-		start = time.Now().Add(-24 * time.Hour)
-	} else {
-		start, err = time.ParseInLocation(timeFormat, startStr, time.Local)
-		if err != nil {
-			zap.S().Fatalf("error parsing -start time: %v", err)
+	if startStr != "" {
+		if start, err = time.ParseInLocation(timeFormat, startStr, time.Local); err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("%w: -start: %w", ErrInvalidTime, err)
 		}
 	}
 
-	if endStr == "" {
-		end = time.Now()
-	} else {
-		end, err = time.ParseInLocation(timeFormat, endStr, time.Local)
-		if err != nil {
-			zap.S().Fatalf("error parsing -end time: %v", err)
+	if endStr != "" {
+		if end, err = time.ParseInLocation(timeFormat, endStr, time.Local); err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("%w: -end: %w", ErrInvalidTime, err)
 		}
 	}
 
-	return start, end
+	if !end.After(start) {
+		return time.Time{}, time.Time{}, ErrInvalidTimeRange
+	}
+
+	return start, end, nil
 }
 
 // parseLastDuration parses a relative duration like "30m", "12h", or "7d".
@@ -237,6 +259,36 @@ func parseLastDuration(s string) (time.Duration, error) {
 	default:
 		return 0, ErrInvalidLastDuration
 	}
+}
+
+// parseInterval converts a PromQL duration such as 1h30m into a time.Duration.
+// time.ParseDuration can't be used because it lacks the d, w and y units.
+func parseInterval(s string) (time.Duration, error) {
+
+	if !intervalRe.MatchString(s) {
+		return 0, ErrInvalidInterval
+	}
+
+	var total time.Duration
+
+	for _, m := range intervalPartRe.FindAllStringSubmatch(s, -1) {
+
+		n, err := strconv.ParseInt(m[1], 10, 64)
+		unit := promUnits[m[2]]
+
+		// Reject values too large to fit, instead of letting them wrap around
+		if err != nil || time.Duration(n) > math.MaxInt64/unit || total+time.Duration(n)*unit < total {
+			return 0, ErrInvalidInterval
+		}
+
+		total += time.Duration(n) * unit
+	}
+
+	if total == 0 {
+		return 0, ErrInvalidInterval
+	}
+
+	return total, nil
 }
 
 // parseGroups splits the comma-separated -groups flag into a set, trimming

@@ -19,10 +19,10 @@ const (
 	// Unit strings
 	ops_str         = "ops"
 	bytes_str       = "bytes"
-	short_str       = "short"
+	decbytes_str    = "decbytes"
 	percent_str     = "percent"
 	percentunit_str = "percentunit"
-	nanoseconds_str = "nanoseconds"
+	seconds_str     = "s"
 
 	timeLabelFormat = "15:04"
 	dateLabelFormat = "Jan 02"
@@ -127,21 +127,30 @@ func hourlyTicks(minVal, maxVal float64, stepHours int) []plot.Tick {
 
 	var ticks []plot.Tick
 
-	t := time.Unix(int64(minVal), 0).Local().Truncate(time.Hour)
+	// Align on the local wall clock; time.Truncate works on absolute time and
+	// lands off the hour in zones such as UTC+5:30.
+	m := time.Unix(int64(minVal), 0).Local()
+
+	t := time.Date(m.Year(), m.Month(), m.Day(), m.Hour(), 0, 0, 0, time.Local)
 	if float64(t.Unix()) < minVal {
 		t = t.Add(time.Hour)
 	}
 
 	for t.Hour()%stepHours != 0 {
 		t = t.Add(time.Hour)
-		if float64(t.Unix()) > maxVal {
-			return ticks
-		}
 	}
 
-	step := time.Duration(stepHours) * time.Hour
-	for ; float64(t.Unix()) <= maxVal; t = t.Add(step) {
+	for float64(t.Unix()) <= maxVal {
 		ticks = append(ticks, plot.Tick{Value: float64(t.Unix()), Label: " "})
+
+		// Step by wall-clock hours so DST changes don't shift the grid; if the
+		// target hour doesn't exist, move on to the next aligned hour.
+		next := time.Date(t.Year(), t.Month(), t.Day(), t.Hour()+stepHours, 0, 0, 0, time.Local)
+		for !next.After(t) || next.Hour()%stepHours != 0 {
+			next = next.Add(time.Hour)
+		}
+
+		t = next
 	}
 
 	return ticks

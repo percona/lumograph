@@ -13,6 +13,11 @@ var (
 	ErrFlagRequired  = errors.New("flag is required")
 
 	ErrConflictingTimeFlags = errors.New("-last cannot be combined with -start or -end")
+	ErrInvalidTime          = errors.New("invalid time: expected YYYY-MM-DD HH:MM:SS")
+	ErrInvalidTimeRange     = errors.New("-end must be after -start")
+	ErrInvalidInterval      = errors.New("invalid -interval: expected a duration such as 30s, 5m or 1h")
+	ErrIntervalTooLong      = errors.New("-interval must be shorter than the time range")
+	ErrConflictingToken     = errors.New("provide the token by flag or environment variable, not both")
 	ErrInvalidLastDuration  = errors.New("invalid -last duration: expected a positive value with unit m, h, or d (e.g., 30m, 12h, 7d)")
 
 	ErrInvalidDipperToken     = errors.New("invalid dipper token: must be 'dipper_' followed by 41 alphanumeric characters")
@@ -51,6 +56,8 @@ var (
 	ErrNoValidPoints      = errors.New("no valid points found")
 	ErrCreateOutput       = errors.New("creating output")
 	ErrSavePlot           = errors.New("saving plot")
+	ErrNoData             = errors.New("no data returned for any series")
+	ErrGraphsFailed       = errors.New("graph(s) failed")
 	ErrInvalidValueLength = errors.New("invalid value length")
 	ErrInvalidValueType   = errors.New("invalid value type")
 )

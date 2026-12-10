@@ -1,8 +1,13 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"net/http/httputil"
+	"time"
 
 	"go.uber.org/zap"
 )
@@ -28,4 +33,52 @@ func configureHTTPClient(insecure bool) {
 	clone.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // -insecure-tls explicitly disables verification for self-signed certs
 
 	httpClient = &http.Client{Transport: clone}
+}
+
+// pmmRequest sends a bodyless request to the PMM API with the bearer token and
+// decodes a 200 JSON response into out. With debug set, the request and
+// response are logged with the token redacted.
+func pmmRequest(method, url, token string, debug bool, out any) error {
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, method, url, http.NoBody)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrCreateRequest, err)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	if debug {
+		redacted := req.Clone(ctx)
+		redacted.Header.Set("Authorization", "Bearer REDACTED")
+
+		if dump, err := httputil.DumpRequestOut(redacted, true); err == nil {
+			zap.S().Debugf("--- DEBUG: HTTP Request ---\n%s\n---------------------------", dump)
+		}
+	}
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrExecRequest, err)
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	if debug {
+		if dump, err := httputil.DumpResponse(resp, true); err == nil {
+			zap.S().Debugf("--- DEBUG: HTTP Response ---\n%s\n----------------------------", dump)
+		}
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: %d", ErrUnexpectedHTTPStatus, resp.StatusCode)
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("%w: %w", ErrParsingJSON, err)
+	}
+
+	return nil
 }

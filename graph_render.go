@@ -7,6 +7,8 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strings"
+	"sync"
 
 	"go.uber.org/zap"
 	"gonum.org/v1/plot"
@@ -15,6 +17,34 @@ import (
 	"gonum.org/v1/plot/vg/draw"
 	"gonum.org/v1/plot/vg/vgimg"
 )
+
+// legendVarRe matches a {{label}} placeholder in a legend
+var legendVarRe = regexp.MustCompile(`\{\{\s*\w+\s*\}\}`)
+
+// fetchAllSeries queries every series concurrently. Failed queries are logged
+// and left nil, so the result lines up with the series slice.
+func fetchAllSeries(lumoConfig *LumoConfig, series []SeriesConfig) []*VMResponse {
+
+	responses := make([]*VMResponse, len(series))
+
+	var wg sync.WaitGroup
+
+	for i, s := range series {
+		wg.Go(func() {
+			vmResp, err := fetchSeries(lumoConfig, s.Expr)
+			if err != nil {
+				zap.S().Errorf("error: query failed for %s: %v", s.Legend, err)
+				return
+			}
+
+			responses[i] = vmResp
+		})
+	}
+
+	wg.Wait()
+
+	return responses
+}
 
 // generateGraph is responsible for creating the plot, adding the grid, and drawing the legend table
 func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) error {
@@ -42,13 +72,14 @@ func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) erro
 	// Initialize the global maximum Y value for the plot
 	globalMaxY := -math.MaxFloat64
 
-	for i, s := range cfg.Series {
+	colorIdx := 0
 
-		// Fetch the series data from PMM Victoria Metrics API
-		vmResp, err := fetchSeries(lumoConfig, s.Expr, s.Legend)
-		if err != nil {
-			zap.S().Errorf("error: query failed for %s: %v", s.Legend, err)
-			continue
+	for i, vmResp := range fetchAllSeries(lumoConfig, cfg.Series) {
+
+		s := cfg.Series[i]
+
+		if vmResp == nil {
+			continue // query failed; already logged
 		}
 
 		if len(vmResp.Data.Result) == 0 {
@@ -57,7 +88,7 @@ func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) erro
 		}
 
 		// Iterate over the results from the VMResponse
-		for resultIdx, result := range vmResp.Data.Result {
+		for _, result := range vmResp.Data.Result {
 
 			// Parse the series data from the VMResponse
 			seriesData, err := parseSeriesData(result.Values)
@@ -70,20 +101,18 @@ func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) erro
 				globalMaxY = seriesData.Max
 			}
 
-			// Initialize the legend text for the series
-			legendText := s.Legend
+			// Legends may reference metric labels, ie: {{instance}}, typically from a group() PromQL function
+			legendText := legendVarRe.ReplaceAllStringFunc(s.Legend, func(m string) string {
+				if val, ok := result.Metric[strings.TrimSpace(strings.Trim(m, "{}"))]; ok {
+					return val
+				}
 
-			// Some legend text may contain variables that need to be replaced with the actual values
-			// from the metric. This typically happens when a group() PromQL function is used.
-			for key, val := range result.Metric {
+				return m
+			})
 
-				// Of course, there is no standard, and sometimes there are spaces, and sometimes not
-				re := regexp.MustCompile("\\{\\{\\s*" + regexp.QuoteMeta(key) + "\\s*\\}\\}")
-				legendText = re.ReplaceAllString(legendText, val)
-			}
-
-			// Get the color for the series from the palette
-			seriesColor := Palette[(i+resultIdx)%len(Palette)]
+			// Each plotted line gets the next palette color
+			seriesColor := Palette[colorIdx%len(Palette)]
+			colorIdx++
 
 			// Add the visual series (ie: the graph line and fill polygon) to the plot
 			if err := addVisualSeries(p, seriesData, seriesColor); err != nil {
@@ -100,6 +129,11 @@ func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) erro
 				Avg:    seriesData.Sum / seriesData.Count,
 			})
 		}
+	}
+
+	// Don't write an empty chart
+	if len(tableRows) == 0 {
+		return ErrNoData
 	}
 
 	// If the global maximum Y value is not the default value, add the maximum Y value line to the plot

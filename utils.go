@@ -12,47 +12,32 @@ func formatValue(val float64, unit string) string {
 
 	switch unit {
 	case bytes_str:
-		return formatBytes(val)
+		return formatBytes(val, 1024)
+	case decbytes_str:
+		return formatBytes(val, 1000)
+	case percent_str:
+		return fmt.Sprintf("%.2f%%", val)
+	case percentunit_str:
+		return fmt.Sprintf("%.2f%%", val*100)
+	case seconds_str:
+		return formatDefault(val) + " s"
 	default:
 		return formatDefault(val)
 	}
 }
 
-// formatBytes scales val with binary (1024) units and formats to 2 decimal places.
-func formatBytes(val float64) string {
+// formatBytes scales val by base (1024 or 1000) and formats to 2 decimal places.
+func formatBytes(val, base float64) string {
 
-	const (
-		kb = 1024
-		mb = kb * 1024
-		gb = mb * 1024
-		tb = gb * 1024
-	)
+	suffixes := []string{"B", "KB", "MB", "GB", "TB"}
 
-	absVal := math.Abs(val)
-
-	var scaled float64
-
-	var suffix string
-
-	switch {
-	case absVal >= tb:
-		scaled = val / tb
-		suffix = "TB"
-	case absVal >= gb:
-		scaled = val / gb
-		suffix = "GB"
-	case absVal >= mb:
-		scaled = val / mb
-		suffix = "MB"
-	case absVal >= kb:
-		scaled = val / kb
-		suffix = "KB"
-	default:
-		scaled = val
-		suffix = "B"
+	i := 0
+	for math.Abs(val) >= base && i < len(suffixes)-1 {
+		val /= base
+		i++
 	}
 
-	return fmt.Sprintf("%.2f %s", scaled, suffix)
+	return fmt.Sprintf("%.2f %s", val, suffixes[i])
 }
 
 // formatDefault formats val with commas and decimal places based on magnitude.
@@ -105,13 +90,11 @@ func formatDefault(val float64) string {
 	return string(result)
 }
 
+var nonAlnumRe = regexp.MustCompile(`[^a-z0-9]+`)
+
 func toSnakeCase(s string) string {
 
-	s = strings.ToLower(s)
-	re := regexp.MustCompile(`[^a-z0-9]+`)
-	s = re.ReplaceAllString(s, "_")
-
-	return strings.Trim(s, "_")
+	return strings.Trim(nonAlnumRe.ReplaceAllString(strings.ToLower(s), "_"), "_")
 }
 
 func interpolateGraphConfig(s string, cfg *LumoConfig) string {
@@ -137,12 +120,13 @@ func interpolateGraphConfig(s string, cfg *LumoConfig) string {
 		s = strings.ReplaceAll(s, "$rs_nm", cfg.ReplSet)
 	}
 
-	// For PGSQL group
-	if cfg.Database == "" {
-		cfg.Database = ".*"
+	// For PGSQL group; cfg is shared by concurrent fetches, so don't modify it
+	database := cfg.Database
+	if database == "" {
+		database = ".*"
 	}
 
-	s = strings.ReplaceAll(s, "$database", cfg.Database)
+	s = strings.ReplaceAll(s, "$database", database)
 
 	return strings.TrimSpace(s)
 }

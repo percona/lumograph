@@ -31,7 +31,9 @@ var (
 // the resulting .tar.gz to Dipper.
 func executeDipperSync(cfg *LumoConfig) {
 
-	validateDipperSyncFlags(cfg)
+	if err := validateDipperSyncFlags(cfg); err != nil {
+		zap.S().Fatalf("error: %v", err)
+	}
 
 	zap.S().Infof("Archiving images from '%s'...", cfg.SyncDir)
 
@@ -56,41 +58,34 @@ func executeDipperSync(cfg *LumoConfig) {
 
 // validateDipperSyncFlags ensures all required flags and the positional
 // argument are present and correctly formatted.
-func validateDipperSyncFlags(cfg *LumoConfig) {
+func validateDipperSyncFlags(cfg *LumoConfig) error {
 
-	if cfg.DipperToken == "" {
-		zap.S().Fatalf("error: -token %v", ErrFlagRequired)
-	}
-
-	if cfg.DipperProjectID == "" {
-		zap.S().Fatalf("error: -projectid %v", ErrFlagRequired)
-	}
-
-	if cfg.Hostname == "" {
-		zap.S().Fatalf("error: -hostname %v", ErrFlagRequired)
-	}
-
-	if cfg.SyncDir == "" {
-		zap.S().Fatalf("error: %v", ErrSyncDirRequired)
-	}
-
-	if !dipperProjectIDRe.MatchString(cfg.DipperProjectID) {
-		zap.S().Fatalf("error: %v (got %q)", ErrInvalidDipperProjectID, cfg.DipperProjectID)
-	}
-
-	// Deliberately avoid logging the token value itself
-	if !dipperTokenRe.MatchString(cfg.DipperToken) {
-		zap.S().Fatalf("error: %v", ErrInvalidDipperToken)
+	switch {
+	case cfg.DipperToken == "":
+		return fmt.Errorf("-token %w", ErrFlagRequired)
+	case cfg.DipperProjectID == "":
+		return fmt.Errorf("-projectid %w", ErrFlagRequired)
+	case cfg.Hostname == "":
+		return fmt.Errorf("-hostname %w", ErrFlagRequired)
+	case cfg.SyncDir == "":
+		return ErrSyncDirRequired
+	case !dipperProjectIDRe.MatchString(cfg.DipperProjectID):
+		return fmt.Errorf("%w (got %q)", ErrInvalidDipperProjectID, cfg.DipperProjectID)
+	case !dipperTokenRe.MatchString(cfg.DipperToken):
+		// Deliberately avoid logging the token value itself
+		return ErrInvalidDipperToken
 	}
 
 	info, err := os.Stat(cfg.SyncDir)
 	if err != nil {
-		zap.S().Fatalf("error: cannot access directory '%s': %v", cfg.SyncDir, err)
+		return fmt.Errorf("%w: cannot access directory '%s': %w", ErrReadingDir, cfg.SyncDir, err)
 	}
 
 	if !info.IsDir() {
-		zap.S().Fatalf("error: %v: '%s'", ErrNotADirectory, cfg.SyncDir)
+		return fmt.Errorf("%w: '%s'", ErrNotADirectory, cfg.SyncDir)
 	}
+
+	return nil
 }
 
 // createImageArchive compresses every image file in dir into a .tar.gz,

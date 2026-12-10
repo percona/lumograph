@@ -52,10 +52,8 @@ func drawLegendTable(tableCanvas draw.Canvas, rows []TableRow, unit string) {
 		tableCanvas.FillText(styleNormal, vg.Point{X: colName, Y: y}, row.Legend)
 
 		// Draw the min, max, and average values text
-		if row.Min <= row.Max {
-			tableCanvas.FillText(styleNormal, vg.Point{X: colMin, Y: y}, formatValue(row.Min, unit))
-			tableCanvas.FillText(styleNormal, vg.Point{X: colMax, Y: y}, formatValue(row.Max, unit))
-			tableCanvas.FillText(styleNormal, vg.Point{X: colAvg, Y: y}, formatValue(row.Avg, unit))
-		}
+		tableCanvas.FillText(styleNormal, vg.Point{X: colMin, Y: y}, formatValue(row.Min, unit))
+		tableCanvas.FillText(styleNormal, vg.Point{X: colMax, Y: y}, formatValue(row.Max, unit))
+		tableCanvas.FillText(styleNormal, vg.Point{X: colAvg, Y: y}, formatValue(row.Avg, unit))
 	}
 }

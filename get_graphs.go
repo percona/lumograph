@@ -2,9 +2,11 @@ package main
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"go.uber.org/zap"
@@ -67,36 +69,74 @@ func prepareGetGraphs(cfg *LumoConfig) error {
 	return nil
 }
 
-func renderGraphGroup(cfg *LumoConfig, graphGroup string) {
+// renderGraphGroup renders every graph in the group and returns how many failed.
+// Graphs that return no data are skipped with a warning, not counted as failures.
+func renderGraphGroup(cfg *LumoConfig, graphGroup string, written map[string]GraphConfig) int {
 
 	graphConfigs, exists := LumoGraphs[graphGroup]
 	if !exists {
 		zap.S().Errorf("error: requested group '%s' does not exist in the predefined configurations", graphGroup)
-		return
+		return 1
 	}
 
 	if err := validateGraphConfigs(graphConfigs); err != nil {
 		zap.S().Errorf("validation error in group '%s': %v", graphGroup, err)
-		return
+		return 1
 	}
+
+	failed := 0
 
 	for _, graphConfig := range graphConfigs {
-		renderGraph(cfg, &graphConfig)
+
+		err := renderGraph(cfg, &graphConfig, written)
+
+		switch {
+		case err == nil:
+		case errors.Is(err, ErrNoData):
+			zap.S().Warnf("skipping graph '%s': %v", graphConfig.Title, err)
+		default:
+			zap.S().Errorf("error generating graph '%s': %v", graphConfig.Title, err)
+
+			failed++
+		}
 	}
+
+	return failed
 }
 
-func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig) {
-
-	zap.S().Debugf("Generating graph '%s'", graphConfig.Title)
+func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]GraphConfig) error {
 
 	graphConfig.Title = interpolateGraphConfig(graphConfig.Title, cfg)
-	outputFile := graphOutputPath(cfg.OutDir, graphConfig.Title)
+
+	base := strings.TrimSuffix(graphOutputPath(cfg.OutDir, graphConfig.Title), ".png")
+	outputFile := base + ".png"
+
+	for n := 2; ; n++ {
+
+		prev, ok := written[outputFile]
+		if !ok {
+			break
+		}
+
+		// The same graph can be listed more than once, or in several requested groups
+		if prev.Title == graphConfig.Title && slices.Equal(prev.Series, graphConfig.Series) {
+			zap.S().Debugf("Graph '%s' already rendered", graphConfig.Title)
+			return nil
+		}
+
+		// A different graph already uses this file name
+		outputFile = fmt.Sprintf("%s_%d.png", base, n)
+	}
 
 	zap.S().Infof("Generating graph '%s'", graphConfig.Title)
 
 	if err := generateGraph(cfg, graphConfig, outputFile); err != nil {
-		zap.S().Errorf("error generating graph: %v", err)
+		return err
 	}
+
+	written[outputFile] = *graphConfig
+
+	return nil
 }
 
 func graphOutputPath(outDir, title string) string {
@@ -130,6 +170,15 @@ func validateGetGraphsFlags(cfg *LumoConfig) error {
 
 	if len(cfg.Groups) == 0 {
 		return fmt.Errorf("%w: -groups flag is required", ErrFlagRequired)
+	}
+
+	interval, err := parseInterval(cfg.Interval)
+	if err != nil {
+		return fmt.Errorf("%w (got %q)", err, cfg.Interval)
+	}
+
+	if timeRange := cfg.End.Sub(cfg.Start); interval >= timeRange {
+		return fmt.Errorf("%w: %s is not shorter than %s", ErrIntervalTooLong, cfg.Interval, timeRange)
 	}
 
 	return nil

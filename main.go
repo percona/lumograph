@@ -16,7 +16,10 @@ var Version = "dev"
 
 func main() {
 
-	cmd, cfg := parseFlags()
+	cmd, cfg, err := parseFlags()
+	if err != nil {
+		zap.S().Fatalf("error: %v", err)
+	}
 
 	zap.S().Infof("--- Lumograph %s ---", Version)
 
@@ -55,7 +58,9 @@ func executeListServices(cfg *LumoConfig) {
 		zap.S().Fatalf("%v: -token flag is required", ErrFlagRequired)
 	}
 
-	listServices(cfg.Endpoint, cfg.Token, cfg.Debug)
+	if err := listServices(cfg.Endpoint, cfg.Token, cfg.Debug); err != nil {
+		zap.S().Fatalf("Failed to retrieve services: %v", err)
+	}
 }
 
 func executeGetGraphs(cfg *LumoConfig) {
@@ -64,7 +69,16 @@ func executeGetGraphs(cfg *LumoConfig) {
 		zap.S().Fatal(err)
 	}
 
+	// Output path -> every chart written so far
+	written := make(map[string]GraphConfig)
+
+	failed := 0
 	for graphGroup := range cfg.Groups {
-		renderGraphGroup(cfg, graphGroup)
+		failed += renderGraphGroup(cfg, graphGroup, written)
+	}
+
+	// Exit non-zero so scripts (ie: a following dipper-sync) don't treat this as success
+	if failed > 0 || len(written) == 0 {
+		zap.S().Fatalf("%v: %d failed, %d saved", ErrGraphsFailed, failed, len(written))
 	}
 }
