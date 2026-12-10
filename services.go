@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"go.uber.org/zap"
 )
 
 //nolint:tagliatelle // JSON is returned by Grafana
@@ -19,7 +21,7 @@ type PMMService struct {
 	ClusterName string `json:"cluster"`
 }
 
-func getPmmServices(endpoint, token string, debug bool) ([]PMMService, error) {
+func fetchServices(endpoint, token string, debug bool) ([]PMMService, error) {
 
 	// Handle trailing slash in endpoint URL
 	urlPath, err := url.JoinPath(strings.TrimRight(endpoint, "/"), "v1/management/services")
@@ -38,13 +40,13 @@ func getPmmServices(endpoint, token string, debug bool) ([]PMMService, error) {
 	return response.Services, nil
 }
 
-// Query PMM to get a list of all services, and display the result grouped by
-// service type, with each group sorted by service name.
-func listServices(endpoint, token string, debug bool) error {
+// executeListServices prints every PMM service to stdout, grouped by service
+// type, with each group sorted by service name.
+func executeListServices(cfg *LumoConfig) {
 
-	services, err := getPmmServices(endpoint, token, debug)
+	services, err := fetchServices(cfg.Endpoint, cfg.Token, cfg.Debug)
 	if err != nil {
-		return err
+		zap.S().Fatalf("Failed to retrieve services: %v", err)
 	}
 
 	// Group the services by their type
@@ -71,22 +73,4 @@ func listServices(endpoint, token string, debug bool) error {
 			_, _ = fmt.Fprintf(os.Stdout, "  - %s\n", name)
 		}
 	}
-
-	return nil
-}
-
-func getServiceByName(endpoint, token, serviceName string) (PMMService, error) {
-
-	services, err := getPmmServices(endpoint, token, false)
-	if err != nil {
-		return PMMService{}, fmt.Errorf("failed to fetch services: %w", err)
-	}
-
-	for _, s := range services {
-		if s.ServiceName == serviceName {
-			return s, nil
-		}
-	}
-
-	return PMMService{}, fmt.Errorf("%w: '%s'", ErrServiceNotFound, serviceName)
 }

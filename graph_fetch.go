@@ -19,7 +19,7 @@ func fetchSeries(lumoConfig *LumoConfig, expr string) (*VMResponse, error) {
 
 	// Construct the query parameters
 	q := url.Values{}
-	q.Set("query", interpolateGraphConfig(expr, lumoConfig))
+	q.Set("query", substituteVariables(expr, lumoConfig))
 	q.Set("step", lumoConfig.Interval)
 	q.Set("start", strconv.FormatInt(lumoConfig.Start.Unix(), 10))
 	q.Set("end", strconv.FormatInt(lumoConfig.End.Unix(), 10))

@@ -79,25 +79,24 @@ func yAxisMax(maxY float64, unit string) float64 {
 	}
 }
 
-// generateGraph is responsible for creating the plot, adding the grid, and drawing the legend table
-func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) error {
+// fetchAndWriteGraph fetches every series of the graph, draws the plot and the
+// legend table, and saves the PNG to output.
+func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) error {
 
 	// Create a new plot
 	p := plot.New()
 	p.Title.Text = cfg.Title
 	p.Title.Padding = 20
 	p.X.Tick.Marker = HourlyTicker{}
-	p.Y.Tick.Marker = CustomYTicker{Unit: cfg.Unit}
+	p.Y.Tick.Marker = UnitYTicker{Unit: cfg.Unit}
 	p.Legend.Padding = legendPadding
 
 	// Create a new grid for the plot
 	grid := plotter.NewGrid()
-	grid.Vertical.Color = color.Transparent
+	grid.Vertical = draw.LineStyle{Color: color.Gray{Y: 220}, Width: vg.Points(0.5)} // at the HourlyTicker ticks
 	grid.Horizontal.Color = color.Gray{Y: 220}
 
-	// Add the grid to the plot
 	p.Add(grid)
-	p.Add(HourlyGrid{Color: color.Gray{Y: 220}, Width: vg.Points(0.5)})
 
 	// Initialize the table rows for the legend table
 	var tableRows []TableRow

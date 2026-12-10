@@ -42,11 +42,6 @@ var Palette = []color.Color{
 	color.RGBA{R: 0xFA, G: 0xDE, B: 0x2A, A: 255}, // rgb(250, 222, 42)
 }
 
-type HourlyGrid struct {
-	Color color.Color
-	Width vg.Length
-}
-
 // xAxisStepHours returns the clock-aligned major-tick/grid interval for a span.
 func xAxisStepHours(spanHours float64) int {
 
@@ -72,21 +67,9 @@ func xAxisStepHours(spanHours float64) int {
 	}
 }
 
-func (g HourlyGrid) Plot(canvas draw.Canvas, plt *plot.Plot) {
-
-	trX, _ := plt.Transforms(&canvas)
-	minX, maxX := plt.X.Min, plt.X.Max
-
-	stepHours := xAxisStepHours((maxX - minX) / 3600)
-	for _, tick := range hourlyTicks(minX, maxX, stepHours) {
-		x := trX(tick.Value)
-		canvas.StrokeLine2(draw.LineStyle{Color: g.Color, Width: g.Width}, x, canvas.Min.Y, x, canvas.Max.Y)
-	}
-}
-
-// HourlyTicker places major x-axis ticks on the same clock-aligned interval as
-// HourlyGrid (via xAxisStepHours). Dates (Jan 02) are shown under the first
-// tick of each calendar day.
+// HourlyTicker places major x-axis ticks on a clock-aligned interval (see
+// xAxisStepHours); the plot's grid draws its vertical lines at these ticks.
+// Dates (Jan 02) are shown under the first tick of each calendar day.
 type HourlyTicker struct{}
 
 func (HourlyTicker) Ticks(minVal, maxVal float64) []plot.Tick {
@@ -168,11 +151,12 @@ func (l HLine) Plot(c draw.Canvas, plt *plot.Plot) {
 	c.StrokeLine2(draw.LineStyle{Color: l.Color, Width: l.Width}, c.Min.X, y, c.Max.X, y)
 }
 
-type CustomYTicker struct {
+// UnitYTicker labels Y-axis ticks in the graph's unit, matching the legend table.
+type UnitYTicker struct {
 	Unit string
 }
 
-func (t CustomYTicker) Ticks(minVal, maxVal float64) []plot.Tick {
+func (t UnitYTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 
 	// Byte units: place ticks on round numbers of one byte unit (ie: 2 MB, 4 MB),
 	// not on round decimal values that print as 2.38 MB.
@@ -215,7 +199,7 @@ func byteTicks(minVal, maxVal, base float64) []plot.Tick {
 }
 
 // label formats a Y-axis tick in the same unit as the legend table (formatValue)
-func (t CustomYTicker) label(val, maxVal float64) string {
+func (t UnitYTicker) label(val, maxVal float64) string {
 
 	switch t.Unit {
 	case percent_str:

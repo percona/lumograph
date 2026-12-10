@@ -37,14 +37,11 @@ const (
 	listServicesCommand = "list-services"
 )
 
-// lastDurationRe is a regular expression to parse the last duration flag
-var lastDurationRe = regexp.MustCompile(`^([1-9]\d*)([mhd])$`)
-
-// intervalRe matches a PromQL duration such as 30s, 5m or 1h30m; -interval is
-// used both as the query step and inside range selectors like [$interval]
+// durationRe matches a PromQL duration such as 30s, 5m, 1h30m or 7d, used by
+// -last and by -interval (the query step and range selectors like [$interval])
 var (
-	intervalRe     = regexp.MustCompile(`^(\d+(ms|s|m|h|d|w|y))+$`)
-	intervalPartRe = regexp.MustCompile(`(\d+)(ms|s|m|h|d|w|y)`)
+	durationRe     = regexp.MustCompile(`^(\d+(ms|s|m|h|d|w|y))+$`)
+	durationPartRe = regexp.MustCompile(`(\d+)(ms|s|m|h|d|w|y)`)
 )
 
 // promUnits are the PromQL duration units; a year is always 365 days
@@ -58,7 +55,9 @@ var promUnits = map[string]time.Duration{
 	"y":  365 * 24 * time.Hour,
 }
 
-func parseFlags() (string, LumoConfig, error) {
+// loadConfig parses the command line, sets up logging and the HTTP client, and
+// resolves tokens and the time range into a LumoConfig.
+func loadConfig() (string, LumoConfig, error) {
 
 	if len(os.Args) < 2 {
 		printUsage()
@@ -114,6 +113,16 @@ func parseFlags() (string, LumoConfig, error) {
 		cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN")
 	}
 
+	// Both PMM commands need an endpoint and a token
+	if err == nil && command != listGroupsCommand {
+		switch {
+		case cfg.Endpoint == "":
+			err = fmt.Errorf("%w: -endpoint flag is required", ErrFlagRequired)
+		case cfg.Token == "":
+			err = fmt.Errorf("%w: -token flag is required", ErrFlagRequired)
+		}
+	}
+
 	return command, cfg, err
 }
 
@@ -138,9 +147,6 @@ func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string
 	getGraphsCmd.StringVar(&cfg.Token, "token", "", "PMM API token (can also use PMM_TOKEN env var)")
 	getGraphsCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
 	getGraphsCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
-
-	listGroupsCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
-	listGroupsCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
 
 	listServicesCmd.StringVar(&cfg.Endpoint, "endpoint", "", "PMM endpoint URL (required)")
 	listServicesCmd.StringVar(&cfg.Token, "token", "", "Service account PMM API token (can also use PMM_TOKEN env var)")
@@ -175,9 +181,9 @@ func resolveTimeRanges(startStr, endStr, lastStr string) (time.Time, time.Time, 
 			return time.Time{}, time.Time{}, ErrConflictingTimeFlags
 		}
 
-		dur, err := parseLastDuration(lastStr)
+		dur, err := parseDuration(lastStr)
 		if err != nil {
-			return time.Time{}, time.Time{}, err
+			return time.Time{}, time.Time{}, fmt.Errorf("-last: %w (got %q)", err, lastStr)
 		}
 
 		return now.Add(-dur), now, nil
@@ -206,56 +212,31 @@ func resolveTimeRanges(startStr, endStr, lastStr string) (time.Time, time.Time, 
 	return start, end, nil
 }
 
-// parseLastDuration parses a relative duration like "30m", "12h", or "7d".
-func parseLastDuration(s string) (time.Duration, error) {
-
-	matches := lastDurationRe.FindStringSubmatch(s)
-	if matches == nil {
-		return 0, ErrInvalidLastDuration
-	}
-
-	n, err := strconv.Atoi(matches[1])
-	if err != nil {
-		return 0, fmt.Errorf("%w: %w", ErrInvalidLastDuration, err)
-	}
-
-	switch matches[2] {
-	case "m":
-		return time.Duration(n) * time.Minute, nil
-	case "h":
-		return time.Duration(n) * time.Hour, nil
-	case "d":
-		return time.Duration(n) * 24 * time.Hour, nil
-	default:
-		return 0, ErrInvalidLastDuration
-	}
-}
-
-// parseInterval converts a PromQL duration such as 1h30m into a time.Duration.
+// parseDuration converts a PromQL duration such as 1h30m into a time.Duration.
 // time.ParseDuration can't be used because it lacks the d, w and y units.
-func parseInterval(s string) (time.Duration, error) {
+func parseDuration(s string) (time.Duration, error) {
 
-	if !intervalRe.MatchString(s) {
-		return 0, ErrInvalidInterval
+	if !durationRe.MatchString(s) {
+		return 0, ErrInvalidDuration
 	}
 
 	var total time.Duration
 
-	for _, m := range intervalPartRe.FindAllStringSubmatch(s, -1) {
+	for _, m := range durationPartRe.FindAllStringSubmatch(s, -1) {
 
 		n, err := strconv.ParseInt(m[1], 10, 64)
 		unit := promUnits[m[2]]
 
 		// Reject values too large to fit, instead of letting them wrap around
 		if err != nil || time.Duration(n) > math.MaxInt64/unit || total+time.Duration(n)*unit < total {
-			return 0, ErrInvalidInterval
+			return 0, ErrInvalidDuration
 		}
 
 		total += time.Duration(n) * unit
 	}
 
 	if total == 0 {
-		return 0, ErrInvalidInterval
+		return 0, ErrInvalidDuration
 	}
 
 	return total, nil

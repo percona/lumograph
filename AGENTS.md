@@ -69,7 +69,7 @@ gofmt -w lumographs.go
 ```
 
 PromQL expressions use placeholders interpolated at query time (see
-`interpolateGraphConfig` in `utils.go`): `$service_name`, `$ns_service_name`,
+`substituteVariables` in `utils.go`): `$service_name`, `$ns_service_name`,
 `$interval`, `$node_name`, `$cluster`, `$replication_set`, `$set`, `$rs_nm`,
 `$database`.
 

@@ -4,21 +4,14 @@ import "errors"
 
 // Configuration & Validation Errors
 var (
-	ErrMissingTitle  = errors.New("missing a 'title'")
-	ErrMissingGroup  = errors.New("missing 'groups'")
-	ErrMissingSeries = errors.New("has no series defined")
-	ErrMissingLegend = errors.New("has an empty 'legend'")
-	ErrMissingExpr   = errors.New("has an empty 'expr'")
-	ErrEmptyConfig   = errors.New("graph config is empty")
-	ErrFlagRequired  = errors.New("flag is required")
+	ErrFlagRequired = errors.New("flag is required")
 
 	ErrConflictingTimeFlags = errors.New("-last cannot be combined with -start or -end")
 	ErrInvalidTime          = errors.New("invalid time: expected YYYY-MM-DD HH:MM:SS")
 	ErrInvalidTimeRange     = errors.New("-end must be after -start")
-	ErrInvalidInterval      = errors.New("invalid -interval: expected a duration such as 30s, 5m or 1h")
+	ErrInvalidDuration      = errors.New("invalid duration: expected a value such as 30s, 5m, 1h30m or 7d")
 	ErrIntervalTooLong      = errors.New("-interval must be shorter than the time range")
 	ErrConflictingToken     = errors.New("provide the token by flag or environment variable, not both")
-	ErrInvalidLastDuration  = errors.New("invalid -last duration: expected a positive value with unit m, h, or d (e.g., 30m, 12h, 7d)")
 )
 
 // API & Networking Errors

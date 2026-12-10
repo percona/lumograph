@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run rebuild-config.go types.go resources/graphs
+//go:generate go run rebuild-config.go types.go logger.go resources/graphs
 
 import (
 	"fmt"
@@ -16,7 +16,7 @@ var Version = "dev"
 
 func main() {
 
-	cmd, cfg, err := parseFlags()
+	cmd, cfg, err := loadConfig()
 	if err != nil {
 		zap.S().Fatalf("error: %v", err)
 	}
@@ -46,24 +46,9 @@ func executeListGroups() {
 	}
 }
 
-func executeListServices(cfg *LumoConfig) {
-
-	if cfg.Endpoint == "" {
-		zap.S().Fatalf("%v: -endpoint flag is required", ErrFlagRequired)
-	}
-
-	if cfg.Token == "" {
-		zap.S().Fatalf("%v: -token flag is required", ErrFlagRequired)
-	}
-
-	if err := listServices(cfg.Endpoint, cfg.Token, cfg.Debug); err != nil {
-		zap.S().Fatalf("Failed to retrieve services: %v", err)
-	}
-}
-
 func executeGetGraphs(cfg *LumoConfig) {
 
-	if err := prepareGetGraphs(cfg); err != nil {
+	if err := resolveGetGraphsConfig(cfg); err != nil {
 		zap.S().Fatal(err)
 	}
 

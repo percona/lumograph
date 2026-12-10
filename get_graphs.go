@@ -26,7 +26,9 @@ var boldFontTTF []byte
 var mediumFont = font.Font{Typeface: "Medium", Size: vg.Points(10)}
 var boldFont = font.Font{Typeface: "Bold", Weight: xfont.WeightBold, Size: vg.Points(10)}
 
-func prepareGetGraphs(cfg *LumoConfig) error {
+// resolveGetGraphsConfig validates the get-graphs flags, registers the fonts,
+// fills in node and cluster from the PMM service, and creates the output folder.
+func resolveGetGraphsConfig(cfg *LumoConfig) error {
 
 	if err := validateGetGraphsFlags(cfg); err != nil {
 		return fmt.Errorf("error: %w", err)
@@ -37,11 +39,18 @@ func prepareGetGraphs(cfg *LumoConfig) error {
 		return fmt.Errorf("%w: %w", ErrInitFonts, err)
 	}
 
-	// Get info about this service
-	service, err := getServiceByName(cfg.Endpoint, cfg.Token, cfg.Service)
+	// Look up the service; a failed request is reported as-is, not as "not found"
+	services, err := fetchServices(cfg.Endpoint, cfg.Token, cfg.Debug)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrServiceNotFound, err)
+		return err
 	}
+
+	i := slices.IndexFunc(services, func(s PMMService) bool { return s.ServiceName == cfg.Service })
+	if i < 0 {
+		return fmt.Errorf("%w: '%s'", ErrServiceNotFound, cfg.Service)
+	}
+
+	service := services[i]
 
 	// -node overrides the node name PMM reports for the service
 	if cfg.Node == "" {
@@ -82,16 +91,11 @@ func renderGraphGroup(cfg *LumoConfig, graphGroup string, written map[string]Gra
 		return 1
 	}
 
-	if err := validateGraphConfigs(graphConfigs); err != nil {
-		zap.S().Errorf("validation error in group '%s': %v", graphGroup, err)
-		return 1
-	}
-
 	failed := 0
 
 	for _, graphConfig := range graphConfigs {
 
-		err := renderGraph(cfg, &graphConfig, written)
+		err := renderGraphOnce(cfg, &graphConfig, written)
 
 		switch {
 		case err == nil:
@@ -107,14 +111,29 @@ func renderGraphGroup(cfg *LumoConfig, graphGroup string, written map[string]Gra
 	return failed
 }
 
-func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]GraphConfig) error {
+// renderGraphOnce picks the graph's file name, skips graphs already written in
+// this run, and then fetches, draws and saves it.
+func renderGraphOnce(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]GraphConfig) error {
 
-	// Name the file from the title before variables are filled in, so a
-	// "$service_name" part can be recognized and skipped
-	base := strings.TrimSuffix(graphOutputPath(cfg.OutDir, graphConfig.Title), ".png")
+	// Name the file after the last " - " part of the raw title that isn't only a
+	// $variable: "$node_name - Total Commands/Sec" and "Oplog GB/Hour - $service_name"
+	// both name the graph, not the server.
+	var nameBase string
 
-	graphConfig.Title = interpolateGraphConfig(graphConfig.Title, cfg)
+	for part := range strings.SplitSeq(graphConfig.Title, " - ") {
+		if !strings.HasPrefix(part, "$") || strings.Contains(part, " ") {
+			nameBase = part
+		}
+	}
+
+	if nameBase == "" {
+		nameBase = "untitled_graph"
+	}
+
+	base := filepath.Join(cfg.OutDir, toSnakeCase(nameBase))
 	outputFile := base + ".png"
+
+	graphConfig.Title = substituteVariables(graphConfig.Title, cfg)
 
 	for n := 2; ; n++ {
 
@@ -135,7 +154,7 @@ func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]G
 
 	zap.S().Infof("Generating graph '%s'", graphConfig.Title)
 
-	if err := generateGraph(cfg, graphConfig, outputFile); err != nil {
+	if err := fetchAndWriteGraph(cfg, graphConfig, outputFile); err != nil {
 		return err
 	}
 
@@ -144,47 +163,19 @@ func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]G
 	return nil
 }
 
-// graphOutputPath names the file after the last " - " part of the raw title
-// that isn't only a $variable: both "$node_name - Total Commands/Sec" and
-// "Oplog GB/Hour - $service_name" name the graph, not the server.
-func graphOutputPath(outDir, title string) string {
-
-	var nameBase string
-
-	for part := range strings.SplitSeq(title, " - ") {
-		if !strings.HasPrefix(part, "$") || strings.Contains(part, " ") {
-			nameBase = part
-		}
-	}
-
-	if nameBase == "" {
-		nameBase = "untitled_graph"
-	}
-
-	return filepath.Join(outDir, toSnakeCase(nameBase)+".png")
-}
-
 func validateGetGraphsFlags(cfg *LumoConfig) error {
-
-	if cfg.Endpoint == "" {
-		return fmt.Errorf("%w: -endpoint flag is required", ErrFlagRequired)
-	}
 
 	if cfg.Service == "" {
 		return fmt.Errorf("%w: -service flag is required", ErrFlagRequired)
-	}
-
-	if cfg.Token == "" {
-		return fmt.Errorf("%w: -token flag is required", ErrFlagRequired)
 	}
 
 	if len(cfg.Groups) == 0 {
 		return fmt.Errorf("%w: -groups flag is required", ErrFlagRequired)
 	}
 
-	interval, err := parseInterval(cfg.Interval)
+	interval, err := parseDuration(cfg.Interval)
 	if err != nil {
-		return fmt.Errorf("%w (got %q)", err, cfg.Interval)
+		return fmt.Errorf("-interval: %w (got %q)", err, cfg.Interval)
 	}
 
 	if timeRange := cfg.End.Sub(cfg.Start); interval >= timeRange {
