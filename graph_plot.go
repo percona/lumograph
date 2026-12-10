@@ -67,12 +67,12 @@ func xAxisStepHours(spanHours float64) int {
 	}
 }
 
-// HourlyTicker places major x-axis ticks on a clock-aligned interval (see
+// TimeAxisTicker places major x-axis ticks on a clock-aligned interval (see
 // xAxisStepHours); the plot's grid draws its vertical lines at these ticks.
 // Dates (Jan 02) are shown under the first tick of each calendar day.
-type HourlyTicker struct{}
+type TimeAxisTicker struct{}
 
-func (HourlyTicker) Ticks(minVal, maxVal float64) []plot.Tick {
+func (TimeAxisTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 
 	if maxVal <= minVal {
 		t := time.Unix(int64(minVal), 0).Local()
@@ -84,7 +84,7 @@ func (HourlyTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 	}
 
 	spanHours := (maxVal - minVal) / 3600
-	ticks := hourlyTicks(minVal, maxVal, xAxisStepHours(spanHours))
+	ticks := wallClockTicks(minVal, maxVal, xAxisStepHours(spanHours))
 
 	var prevDay time.Time
 
@@ -106,7 +106,9 @@ func (HourlyTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 	return ticks
 }
 
-func hourlyTicks(minVal, maxVal float64, stepHours int) []plot.Tick {
+// wallClockTicks returns ticks from minVal to maxVal every stepHours hours,
+// aligned to the local clock (ie: 00:00, 06:00, 12:00 for a 6-hour step).
+func wallClockTicks(minVal, maxVal float64, stepHours int) []plot.Tick {
 
 	var ticks []plot.Tick
 
@@ -170,7 +172,7 @@ func (t UnitYTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 			continue // Skip minor ticks
 		}
 
-		ticks[i].Label = t.label(ticks[i].Value, maxVal)
+		ticks[i].Label = t.formatTick(ticks[i].Value, maxVal)
 	}
 
 	return ticks
@@ -198,8 +200,8 @@ func byteTicks(minVal, maxVal, base float64) []plot.Tick {
 	return ticks
 }
 
-// label formats a Y-axis tick in the same unit as the legend table (formatValue)
-func (t UnitYTicker) label(val, maxVal float64) string {
+// formatTick formats a Y-axis tick in the same unit as the legend table (formatValue)
+func (t UnitYTicker) formatTick(val, maxVal float64) string {
 
 	switch t.Unit {
 	case percent_str:

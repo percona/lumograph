@@ -3,6 +3,7 @@ package main
 //go:generate go run rebuild-config.go types.go logger.go resources/graphs
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -46,6 +47,43 @@ func executeListGroups() {
 	}
 }
 
+// executeListServices prints every PMM service to stdout, grouped by service
+// type, with each group sorted by service name.
+func executeListServices(cfg *LumoConfig) {
+
+	services, err := fetchServices(cfg)
+	if err != nil {
+		zap.S().Fatalf("Failed to retrieve services: %v", err)
+	}
+
+	// Group the services by their type
+	byType := make(map[string][]string)
+	for _, service := range services {
+		if service.ServiceName == "" {
+			continue
+		}
+
+		byType[service.ServiceType] = append(byType[service.ServiceType], service.ServiceName)
+	}
+
+	// Sort the service types so the groups are emitted deterministically
+	types := slices.Collect(maps.Keys(byType))
+	sort.Strings(types)
+
+	for _, sType := range types {
+		names := byType[sType]
+		sort.Strings(names)
+
+		_, _ = fmt.Fprintf(os.Stdout, "%s:\n", sType)
+
+		for _, name := range names {
+			_, _ = fmt.Fprintf(os.Stdout, "  - %s\n", name)
+		}
+	}
+}
+
+// executeGetGraphs renders every graph of every requested group into cfg.OutDir.
+// Graphs that return no data are skipped with a warning, not counted as failures.
 func executeGetGraphs(cfg *LumoConfig) {
 
 	if err := resolveGetGraphsConfig(cfg); err != nil {
@@ -56,8 +94,32 @@ func executeGetGraphs(cfg *LumoConfig) {
 	written := make(map[string]GraphConfig)
 
 	failed := 0
-	for graphGroup := range cfg.Groups {
-		failed += renderGraphGroup(cfg, graphGroup, written)
+
+	for group := range cfg.Groups {
+
+		graphs, exists := LumoGraphs[group]
+		if !exists {
+			zap.S().Errorf("error: requested group '%s' does not exist in the predefined configurations", group)
+
+			failed++
+
+			continue
+		}
+
+		for _, graph := range graphs {
+
+			err := renderGraphOnce(cfg, &graph, written)
+
+			switch {
+			case err == nil:
+			case errors.Is(err, ErrNoData):
+				zap.S().Warnf("skipping graph '%s': %v", graph.Title, err)
+			default:
+				zap.S().Errorf("error generating graph '%s': %v", graph.Title, err)
+
+				failed++
+			}
+		}
 	}
 
 	// Exit non-zero so scripts don't treat this as success

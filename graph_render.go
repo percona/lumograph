@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"sync"
-	"sync/atomic"
 
 	"go.uber.org/zap"
 	"gonum.org/v1/plot"
@@ -21,42 +19,6 @@ import (
 
 // legendVarRe matches a {{label}} placeholder in a legend
 var legendVarRe = regexp.MustCompile(`\{\{\s*\w+\s*\}\}`)
-
-// fetchAllSeries queries every series concurrently. Failed and empty queries
-// are logged and left nil, so the result lines up with the series slice. It
-// also returns how many queries failed.
-func fetchAllSeries(lumoConfig *LumoConfig, series []SeriesConfig) ([]*VMResponse, int) {
-
-	responses := make([]*VMResponse, len(series))
-
-	var (
-		wg     sync.WaitGroup
-		failed atomic.Int32
-	)
-
-	for i, s := range series {
-		wg.Go(func() {
-			vmResp, err := fetchSeries(lumoConfig, s.Expr)
-			if err != nil {
-				zap.S().Errorf("error: query failed for %s: %v", s.Legend, err)
-				failed.Add(1)
-
-				return
-			}
-
-			if len(vmResp.Data.Result) == 0 {
-				zap.S().Warnf("warning: no data returned for %s", s.Legend)
-				return
-			}
-
-			responses[i] = vmResp
-		})
-	}
-
-	wg.Wait()
-
-	return responses, int(failed.Load())
-}
 
 // yAxisMax pads the top of the Y axis by 10% so small values (ie: 0.001s of
 // lag) still fill the chart. Data that never goes above zero keeps a 0..1 axis,
@@ -81,19 +43,19 @@ func yAxisMax(maxY float64, unit string) float64 {
 
 // fetchAndWriteGraph fetches every series of the graph, draws the plot and the
 // legend table, and saves the PNG to output.
-func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) error {
+func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) error {
 
 	// Create a new plot
 	p := plot.New()
-	p.Title.Text = cfg.Title
+	p.Title.Text = graph.Title
 	p.Title.Padding = 20
-	p.X.Tick.Marker = HourlyTicker{}
-	p.Y.Tick.Marker = UnitYTicker{Unit: cfg.Unit}
+	p.X.Tick.Marker = TimeAxisTicker{}
+	p.Y.Tick.Marker = UnitYTicker{Unit: graph.Unit}
 	p.Legend.Padding = legendPadding
 
 	// Create a new grid for the plot
 	grid := plotter.NewGrid()
-	grid.Vertical = draw.LineStyle{Color: color.Gray{Y: 220}, Width: vg.Points(0.5)} // at the HourlyTicker ticks
+	grid.Vertical = draw.LineStyle{Color: color.Gray{Y: 220}, Width: vg.Points(0.5)} // at the TimeAxisTicker ticks
 	grid.Horizontal.Color = color.Gray{Y: 220}
 
 	p.Add(grid)
@@ -104,10 +66,10 @@ func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string)
 	// Initialize the global maximum Y value for the plot
 	globalMaxY := -math.MaxFloat64
 
-	responses, failed := fetchAllSeries(lumoConfig, cfg.Series)
+	responses, failed := fetchAllSeries(cfg, graph.Series)
 
 	// A server or query error is a failure, not an empty graph
-	if failed == len(cfg.Series) {
+	if failed == len(graph.Series) {
 		return fmt.Errorf("%w (%d queries)", ErrQueryFailed, failed)
 	}
 
@@ -115,7 +77,7 @@ func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string)
 
 	for i, vmResp := range responses {
 
-		s := cfg.Series[i]
+		s := graph.Series[i]
 
 		if vmResp == nil {
 			continue // query failed or returned nothing; already logged
@@ -173,7 +135,7 @@ func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string)
 	// If the global maximum Y value is not the default value, add the maximum Y value line to the plot
 	if globalMaxY != -math.MaxFloat64 {
 
-		p.Y.Max = yAxisMax(globalMaxY, cfg.Unit)
+		p.Y.Max = yAxisMax(globalMaxY, graph.Unit)
 
 		// Add a maximum Y value line to the plot
 		p.Add(HLine{Y: p.Y.Max, Color: color.Gray{Y: 220}, Width: vg.Points(0.5)})
@@ -197,10 +159,10 @@ func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string)
 	p.Draw(plotCanvas)
 
 	// If the graph title is not empty, add a line below the title
-	if cfg.Title != "" {
+	if graph.Title != "" {
 
 		// Calculate the width of the title text so we know how long to draw the line below the title
-		titleWidth := p.Title.TextStyle.Width(cfg.Title)
+		titleWidth := p.Title.TextStyle.Width(graph.Title)
 		extents := p.Title.TextStyle.FontExtents()
 		lineY := plotCanvas.Max.Y - extents.Ascent - extents.Descent
 		plotCanvas.StrokeLine2(draw.LineStyle{Color: color.Black, Width: vg.Points(1)},
@@ -208,7 +170,7 @@ func fetchAndWriteGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string)
 	}
 
 	// Draw the legend table canvas
-	drawLegendTable(draw.Crop(dc, 0, 0, 0, -(4*vg.Inch)), tableRows, cfg.Unit)
+	drawLegendTable(draw.Crop(dc, 0, 0, 0, -(4*vg.Inch)), tableRows, graph.Unit)
 
 	// Create the output file image
 	f, err := os.Create(output) // #nosec

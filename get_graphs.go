@@ -2,7 +2,6 @@ package main
 
 import (
 	_ "embed"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -40,7 +39,7 @@ func resolveGetGraphsConfig(cfg *LumoConfig) error {
 	}
 
 	// Look up the service; a failed request is reported as-is, not as "not found"
-	services, err := fetchServices(cfg.Endpoint, cfg.Token, cfg.Debug)
+	services, err := fetchServices(cfg)
 	if err != nil {
 		return err
 	}
@@ -79,36 +78,6 @@ func resolveGetGraphsConfig(cfg *LumoConfig) error {
 	}
 
 	return nil
-}
-
-// renderGraphGroup renders every graph in the group and returns how many failed.
-// Graphs that return no data are skipped with a warning, not counted as failures.
-func renderGraphGroup(cfg *LumoConfig, graphGroup string, written map[string]GraphConfig) int {
-
-	graphConfigs, exists := LumoGraphs[graphGroup]
-	if !exists {
-		zap.S().Errorf("error: requested group '%s' does not exist in the predefined configurations", graphGroup)
-		return 1
-	}
-
-	failed := 0
-
-	for _, graphConfig := range graphConfigs {
-
-		err := renderGraphOnce(cfg, &graphConfig, written)
-
-		switch {
-		case err == nil:
-		case errors.Is(err, ErrNoData):
-			zap.S().Warnf("skipping graph '%s': %v", graphConfig.Title, err)
-		default:
-			zap.S().Errorf("error generating graph '%s': %v", graphConfig.Title, err)
-
-			failed++
-		}
-	}
-
-	return failed
 }
 
 // renderGraphOnce picks the graph's file name, skips graphs already written in

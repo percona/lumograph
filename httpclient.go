@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 	"time"
 
 	"go.uber.org/zap"
@@ -35,22 +36,32 @@ func configureHTTPClient(insecure bool) {
 	httpClient = &http.Client{Transport: clone}
 }
 
-// pmmRequest sends a bodyless request to the PMM API with the bearer token and
-// decodes a 200 JSON response into out. With debug set, the request and
-// response are logged with the token redacted.
-func pmmRequest(method, url, token string, debug bool, out any) error {
+// pmmRequest sends a bodyless request for path (plus query) on the PMM endpoint
+// with the bearer token, and decodes a 200 JSON response into out. With -debug,
+// the request and response are logged with the token redacted.
+func pmmRequest(cfg *LumoConfig, method, path string, query url.Values, out any) error {
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, method, url, http.NoBody)
+	// JoinPath copes with a trailing slash on the endpoint
+	reqURL, err := url.JoinPath(cfg.Endpoint, path)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrCreateRequest, err)
 	}
 
-	req.Header.Set("Authorization", "Bearer "+token)
+	if len(query) > 0 {
+		reqURL += "?" + query.Encode()
+	}
 
-	if debug {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, method, reqURL, http.NoBody)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrCreateRequest, err)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+cfg.Token)
+
+	if cfg.Debug {
 		redacted := req.Clone(ctx)
 		redacted.Header.Set("Authorization", "Bearer REDACTED")
 
@@ -66,7 +77,7 @@ func pmmRequest(method, url, token string, debug bool, out any) error {
 
 	defer func() { _ = resp.Body.Close() }()
 
-	if debug {
+	if cfg.Debug {
 		if dump, err := httputil.DumpResponse(resp, true); err == nil {
 			zap.S().Debugf("--- DEBUG: HTTP Response ---\n%s\n----------------------------", dump)
 		}

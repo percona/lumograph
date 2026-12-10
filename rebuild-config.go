@@ -74,7 +74,11 @@ func main() {
 	initLogger(false)
 
 	// Get path to graphs yaml files
-	files := resolveSourceFiles()
+	// Every YAML file in resources/graphs, so a new file can't be silently skipped
+	files, err := filepath.Glob(filepath.Join(graphsPath, "*.yaml"))
+	if err != nil || len(files) == 0 {
+		zap.S().Fatalf("no graph yaml files found in %s: %v", graphsPath, err)
+	}
 
 	// Group name -> graphs. A graph belongs to every group its dashboard lists.
 	grouped := make(map[string][]GraphConfig)
@@ -94,31 +98,6 @@ func main() {
 	}
 
 	zap.S().Info("Generation Done.")
-}
-
-func resolveSourceFiles() []string {
-
-	// Check the path to the graphs yaml exists
-	_, err := os.Stat(graphsPath)
-	if err != nil {
-		zap.S().Fatalf("path to graphs not found at %s: %v", graphsPath, err)
-	}
-
-	var files []string
-
-	targetFiles := []string{"os.yaml", "mysql.yaml", "pgsql.yaml", "mongo.yaml", "valkey.yaml"}
-	for _, f := range targetFiles {
-		path := filepath.Join(graphsPath, f)
-		if _, err := os.Stat(path); err == nil {
-			files = append(files, path)
-		}
-	}
-
-	if len(files) == 0 {
-		zap.S().Fatalf("no valid yaml files found at %s", graphsPath)
-	}
-
-	return files
 }
 
 // processYamlFile converts every dashboard in file and adds its graphs to each

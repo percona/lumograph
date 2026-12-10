@@ -70,23 +70,37 @@ func loadConfig() (string, LumoConfig, error) {
 
 	var startStr, endStr, lastStr, groupsStr string
 
-	getCmd, listCmd, listServicesCmd := setupFlagSets(&cfg, &startStr, &endStr, &lastStr, &groupsStr)
-
-	var activeCmd *flag.FlagSet
+	fs := flag.NewFlagSet(command, flag.ExitOnError)
 
 	switch command {
 	case getGraphsCommand:
-		activeCmd = getCmd
-	case listGroupsCommand:
-		activeCmd = listCmd
-	case listServicesCommand:
-		activeCmd = listServicesCmd
+		fs.StringVar(&cfg.Service, "service", "", "PMM Service name (required)")
+		fs.StringVar(&cfg.Node, "node", "", "PMM Node name (optional)")
+		fs.StringVar(&cfg.ClusterName, "cluster-name", "", "For cluster-based graphs (ie: PXC, Mongo, etc) (optional)")
+		fs.StringVar(&cfg.Database, "database", "", "Filter for PostgreSQL databases (optional)")
+		fs.StringVar(&cfg.ReplSet, "replset", "", "MongoDB replica set name (optional)")
+		fs.StringVar(&groupsStr, "groups", "", "Comma-separated list of graph groups render (required)")
+		fs.StringVar(&cfg.OutDir, "outdir", "", "Output directory for graphs (optional, defaults to service name)")
+		fs.StringVar(&cfg.Interval, "interval", "5m", "Interval duration for graphs (e.g., 5m, 1h)")
+		fs.StringVar(&startStr, "start", "", "Start time (YYYY-MM-DD HH:MM:SS, defaults to 24h ago)")
+		fs.StringVar(&endStr, "end", "", "End time (YYYY-MM-DD HH:MM:SS, defaults to now)")
+		fs.StringVar(&lastStr, "last", "", "Relative lookback window (e.g., 30m, 12h, 7d); mutually exclusive with -start/-end")
+
+	case listGroupsCommand, listServicesCommand:
 	default:
 		printUsage()
 		os.Exit(1)
 	}
 
-	if err := activeCmd.Parse(os.Args[2:]); err != nil {
+	// Flags shared by both PMM commands
+	if command != listGroupsCommand {
+		fs.StringVar(&cfg.Endpoint, "endpoint", "", "PMM URL (required)")
+		fs.StringVar(&cfg.Token, "token", "", "PMM API token (can also use PMM_TOKEN env var)")
+		fs.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
+		fs.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
+	}
+
+	if err := fs.Parse(os.Args[2:]); err != nil {
 		fmt.Fprintf(os.Stderr, "error parsing flags: %v\n", err)
 		os.Exit(1)
 	}
@@ -97,63 +111,30 @@ func loadConfig() (string, LumoConfig, error) {
 
 	var err error
 
-	switch command {
-	case getGraphsCommand:
+	// Both PMM commands need a token and an endpoint
+	if command != listGroupsCommand {
 		if cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN"); err != nil {
 			return command, cfg, err
 		}
 
-		if cfg.Start, cfg.End, err = resolveTimeRanges(startStr, endStr, lastStr); err != nil {
+		if cfg.Endpoint == "" {
+			return command, cfg, fmt.Errorf("%w: -endpoint flag is required", ErrFlagRequired)
+		}
+
+		if cfg.Token == "" {
+			return command, cfg, fmt.Errorf("%w: -token flag is required", ErrFlagRequired)
+		}
+	}
+
+	if command == getGraphsCommand {
+		if cfg.Start, cfg.End, err = resolveTimeRange(startStr, endStr, lastStr); err != nil {
 			return command, cfg, err
 		}
 
 		cfg.Groups = parseGroups(groupsStr)
-
-	case listServicesCommand:
-		cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN")
 	}
 
-	// Both PMM commands need an endpoint and a token
-	if err == nil && command != listGroupsCommand {
-		switch {
-		case cfg.Endpoint == "":
-			err = fmt.Errorf("%w: -endpoint flag is required", ErrFlagRequired)
-		case cfg.Token == "":
-			err = fmt.Errorf("%w: -token flag is required", ErrFlagRequired)
-		}
-	}
-
-	return command, cfg, err
-}
-
-func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string) (*flag.FlagSet, *flag.FlagSet, *flag.FlagSet) {
-
-	getGraphsCmd := flag.NewFlagSet(getGraphsCommand, flag.ExitOnError)
-	listGroupsCmd := flag.NewFlagSet(listGroupsCommand, flag.ExitOnError)
-	listServicesCmd := flag.NewFlagSet(listServicesCommand, flag.ExitOnError)
-
-	getGraphsCmd.StringVar(&cfg.Endpoint, "endpoint", "", "PMM URL (required)")
-	getGraphsCmd.StringVar(&cfg.Service, "service", "", "PMM Service name (required)")
-	getGraphsCmd.StringVar(&cfg.Node, "node", "", "PMM Node name (optional)")
-	getGraphsCmd.StringVar(&cfg.ClusterName, "cluster-name", "", "For cluster-based graphs (ie: PXC, Mongo, etc) (optional)")
-	getGraphsCmd.StringVar(&cfg.Database, "database", "", "Filter for PostgreSQL databases (optional)")
-	getGraphsCmd.StringVar(&cfg.ReplSet, "replset", "", "MongoDB replica set name (optional)")
-	getGraphsCmd.StringVar(groupsStr, "groups", "", "Comma-separated list of graph groups render (required)")
-	getGraphsCmd.StringVar(&cfg.OutDir, "outdir", "", "Output directory for graphs (optional, defaults to service name)")
-	getGraphsCmd.StringVar(&cfg.Interval, "interval", "5m", "Interval duration for graphs (e.g., 5m, 1h)")
-	getGraphsCmd.StringVar(startStr, "start", "", "Start time (YYYY-MM-DD HH:MM:SS, defaults to 24h ago)")
-	getGraphsCmd.StringVar(endStr, "end", "", "End time (YYYY-MM-DD HH:MM:SS, defaults to now)")
-	getGraphsCmd.StringVar(lastStr, "last", "", "Relative lookback window (e.g., 30m, 12h, 7d); mutually exclusive with -start/-end")
-	getGraphsCmd.StringVar(&cfg.Token, "token", "", "PMM API token (can also use PMM_TOKEN env var)")
-	getGraphsCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
-	getGraphsCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
-
-	listServicesCmd.StringVar(&cfg.Endpoint, "endpoint", "", "PMM endpoint URL (required)")
-	listServicesCmd.StringVar(&cfg.Token, "token", "", "Service account PMM API token (can also use PMM_TOKEN env var)")
-	listServicesCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
-	listServicesCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
-
-	return getGraphsCmd, listGroupsCmd, listServicesCmd
+	return command, cfg, nil
 }
 
 // resolveToken returns the token from the -token flag, falling back to the
@@ -172,7 +153,9 @@ func resolveToken(cliToken, envVar string) (string, error) {
 	return cliToken, nil
 }
 
-func resolveTimeRanges(startStr, endStr, lastStr string) (time.Time, time.Time, error) {
+// resolveTimeRange returns the start and end of the graphs from -last, or from
+// -start/-end (default: the last 24 hours).
+func resolveTimeRange(startStr, endStr, lastStr string) (time.Time, time.Time, error) {
 
 	now := time.Now()
 
