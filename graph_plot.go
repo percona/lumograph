@@ -234,7 +234,7 @@ func (t CustomYTicker) label(val, maxVal float64) string {
 	case absVal >= 1000:
 		labelStr = fmt.Sprintf("%.1fK", val/1000)
 	case absVal <= 1 && maxVal <= 1:
-		labelStr = fmt.Sprintf("%.4f", val)
+		labelStr = fmt.Sprintf("%.4g", val)
 	default:
 		labelStr = fmt.Sprintf("%.0f", val)
 	}

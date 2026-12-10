@@ -6,7 +6,7 @@ high-quality PNG charts. It can also list available services and graph groups.
 
 ## Tech Stack
 
-- **Language**: Go (see `go.mod`, currently 1.25+)
+- **Language**: Go (see `go.mod`, currently 1.26+)
 - **Logging**: `go.uber.org/zap` (structured, colored dev logger)
 - **Plotting**: `gonum.org/v1/plot`
 - **Fonts**: Inter (Medium/Bold) TTFs embedded via `//go:embed` (`resources/fonts/`)
@@ -21,7 +21,8 @@ Single `main` package split across focused files (not a monolith):
 - `config.go` — `LumoConfig`, flag sets, flag/env/positional parsing, token & time resolution.
 - `errors.go` — all sentinel (static) errors, grouped by concern.
 - `logger.go` — `zap` logger setup (debug toggles level/caller/stacktrace).
-- `httpclient.go` — shared `httpClient`; `-insecure-tls` disables TLS verification.
+- `httpclient.go` — shared `httpClient` (`-insecure-tls` disables TLS verification) and
+  `pmmRequest`, the one helper for PMM API calls (timeout, bearer token, redacted debug dumps).
 - `services.go` — PMM inventory API (list services, look up a service by name).
 - `get_graphs.go` — `get-graphs` orchestration, flag validation, embedded fonts, output paths.
 - `graph_fetch.go` — builds and executes the VictoriaMetrics `query_range` request.
@@ -39,8 +40,9 @@ Run `lumograph <command> -h` for the full flag list.
 
 - **`get-graphs`** — renders charts for a service. Key flags: `-endpoint`, `-service`
   (required), `-groups` (comma-separated, required), plus optional `-node`,
-  `-cluster-name`, `-database`, `-replset`, `-outdir`, `-interval` (default `5m`),
-  `-start`, `-end`, `-token`, `-debug`, `-insecure-tls`.
+  `-cluster-name`, `-database`, `-replset`, `-outdir`, `-interval` (default `5m`,
+  must be shorter than the time range), `-start`, `-end`, `-last` (e.g. `12h`; not with
+  `-start`/`-end`), `-token`, `-debug`, `-insecure-tls`.
 - **`list-groups`** — prints available graph groups to stdout.
 - **`list-services`** — lists PMM services (grouped by type, sorted) to stdout.
   Flags: `-endpoint`, `-token`, `-debug`, `-insecure-tls`.
@@ -80,7 +82,8 @@ PromQL expressions use placeholders interpolated at query time (see
   `main` path call `zap.S().Fatal*`. Avoid fatal calls deep in the stack.
 - **Logging vs. output**: diagnostics/logs go to **stderr** via `zap`; machine-
   readable command output (e.g. `list-*`) goes to **stdout** so it can be piped.
-- **HTTP**: use the shared `httpClient`, always with a context timeout and
+- **HTTP**: call the PMM API through `pmmRequest`; don't build requests by hand.
+  Any other request uses the shared `httpClient`, a context timeout and
   `http.NewRequestWithContext`.
 - **Formatting**: `gofmt` / `goimports` clean.
 - **Linting**: must pass `golangci-lint run ./...` with zero issues (config in

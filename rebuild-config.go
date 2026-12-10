@@ -191,7 +191,31 @@ func fetchAndTransformDashboard(dash YamlDashboard) ([]GraphConfig, error) {
 	return configs, nil
 }
 
+// downloadGrafanaDashboard retries a few times so one network blip doesn't
+// fail a release
 func downloadGrafanaDashboard(url string) (*GrafanaDashboard, error) {
+
+	const attempts = 3
+
+	var err error
+
+	for i := 1; i <= attempts; i++ {
+		var dash *GrafanaDashboard
+
+		if dash, err = downloadGrafanaDashboardOnce(url); err == nil {
+			return dash, nil
+		}
+
+		if i < attempts {
+			zap.S().Warnf("    attempt %d of %d failed, retrying: %v", i, attempts, err)
+			time.Sleep(2 * time.Second)
+		}
+	}
+
+	return nil, err
+}
+
+func downloadGrafanaDashboardOnce(url string) (*GrafanaDashboard, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

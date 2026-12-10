@@ -58,6 +58,27 @@ func fetchAllSeries(lumoConfig *LumoConfig, series []SeriesConfig) ([]*VMRespons
 	return responses, int(failed.Load())
 }
 
+// yAxisMax pads the top of the Y axis by 10% so small values (ie: 0.001s of
+// lag) still fill the chart. Data that never goes above zero keeps a 0..1 axis,
+// and percent axes stop at 100% when the data does.
+func yAxisMax(maxY float64, unit string) float64 {
+
+	if maxY <= 0 {
+		return 1
+	}
+
+	padded := maxY * 1.1
+
+	switch {
+	case unit == percentunit_str && maxY <= 1:
+		return min(padded, 1)
+	case unit == percent_str && maxY <= 100:
+		return min(padded, 100)
+	default:
+		return padded
+	}
+}
+
 // generateGraph is responsible for creating the plot, adding the grid, and drawing the legend table
 func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) error {
 
@@ -153,15 +174,7 @@ func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) erro
 	// If the global maximum Y value is not the default value, add the maximum Y value line to the plot
 	if globalMaxY != -math.MaxFloat64 {
 
-		// Calculate the padding for the maximum Y value line
-		padding := math.Max(math.Abs(globalMaxY)*0.10, 1.0)
-
-		// If the maximum Y value is less than 1, set it to 1
-		if globalMaxY < 1 {
-			p.Y.Max = 1
-		} else {
-			p.Y.Max = globalMaxY + padding
-		}
+		p.Y.Max = yAxisMax(globalMaxY, cfg.Unit)
 
 		// Add a maximum Y value line to the plot
 		p.Add(HLine{Y: p.Y.Max, Color: color.Gray{Y: 220}, Width: vg.Points(0.5)})

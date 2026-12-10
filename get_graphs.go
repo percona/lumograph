@@ -109,9 +109,11 @@ func renderGraphGroup(cfg *LumoConfig, graphGroup string, written map[string]Gra
 
 func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]GraphConfig) error {
 
-	graphConfig.Title = interpolateGraphConfig(graphConfig.Title, cfg)
-
+	// Name the file from the title before variables are filled in, so a
+	// "$service_name" part can be recognized and skipped
 	base := strings.TrimSuffix(graphOutputPath(cfg.OutDir, graphConfig.Title), ".png")
+
+	graphConfig.Title = interpolateGraphConfig(graphConfig.Title, cfg)
 	outputFile := base + ".png"
 
 	for n := 2; ; n++ {
@@ -142,12 +144,17 @@ func renderGraph(cfg *LumoConfig, graphConfig *GraphConfig, written map[string]G
 	return nil
 }
 
+// graphOutputPath names the file after the last " - " part of the raw title
+// that isn't only a $variable: both "$node_name - Total Commands/Sec" and
+// "Oplog GB/Hour - $service_name" name the graph, not the server.
 func graphOutputPath(outDir, title string) string {
 
-	nameBase := title
+	var nameBase string
 
-	if parts := strings.Split(nameBase, " - "); len(parts) > 1 {
-		nameBase = parts[len(parts)-1]
+	for part := range strings.SplitSeq(title, " - ") {
+		if !strings.HasPrefix(part, "$") || strings.Contains(part, " ") {
+			nameBase = part
+		}
 	}
 
 	if nameBase == "" {
