@@ -28,7 +28,7 @@
      <div class="row mt-3">
       <div class="col-10 offset-md-1">
 
-<p><strong>Lumograph</strong> is a vibe-coded replacement for the Grafana renderer plugin when used with ‘Percona Monitoring and Management’, and Dipper.
+<p><strong>Lumograph</strong> is a vibe-coded replacement for the Grafana renderer plugin when used with ‘Percona Monitoring and Management’.
 It is a single, statically compiled Go binary with embedded fonts and configurations to render timeseries data as PNG images.</p>
 <hr />
 <h2>Requirements</h2>
@@ -36,7 +36,6 @@ It is a single, statically compiled Go binary with embedded fonts and configurat
 <li>Generic Linux x86_64, or macos arm64</li>
 <li>Accessible Percona Monitoring and Management server</li>
 <li>Must create a new, temporary, Service Account with ‘Admin’ level privilege (<a href="https://perconadev.atlassian.net/browse/PMM-15192">PMM-15192</a>)</li>
-<li>For Dipper sync, Lumograph needs internet access to Dipper</li>
 </ul>
 <hr />
 <h2>Quick Start Steps</h2>
@@ -47,7 +46,6 @@ It is a single, statically compiled Go binary with embedded fonts and configurat
 <li>List available services using Lumograph: <code>$ ./lumograph list-services -endpoint https://yourpmm.company.com</code></li>
 <li>Generate graphs for the chosen service: <code>$ ./lumograph get-graphs -endpoint https://yourpmm.company.com -service mysql1.server-mysql -groups os,mysql,innodb</code></li>
 <li>Tar/Zip/Compress the resulting images directory, and provide to Percona</li>
-<li>Optional: Use Lumograph to send graphs directly to Dipper (Requires Dipper token)</li>
 </ol>
 <hr />
 <h2>Installation</h2>
@@ -72,11 +70,12 @@ It is a single, statically compiled Go binary with embedded fonts and configurat
 <li><code>-debug</code> : Enables verbose structured logging, including raw HTTP payloads and data structures.</li>
 <li><code>-end</code> : Absolute end time (<code>YYYY-MM-DD HH:MM:SS</code>). Defaults to now.</li>
 <li><code>-insecure-tls</code> : Disable TLS certificate verification (for self-signed certs)</li>
-<li><code>-interval</code> : The time interval for rates/averages. Defaults to <code>5m</code> (PMM default).</li>
+<li><code>-interval</code> : The time interval for rates/averages. Defaults to <code>5m</code> (PMM default). Must be shorter than the time range.</li>
+<li><code>-last</code> : Relative lookback window (e.g., <code>30m</code>, <code>12h</code>, <code>7d</code>). Cannot be combined with <code>-start</code>/<code>-end</code>.</li>
 <li><code>-node</code> : Must supply the node name if not automatically detected.</li>
 <li><code>-outdir</code> : Output directory for graphs. Defaults to service name.</li>
-<li><code>-replset</code> : MongoDB replica set name</li>
-<li><code>-start</code> : Absolute start time (<code>YYYY-MM-DD HH:MM:SS</code>). Defaults to 24 hours ago.</li>
+<li><code>-replset</code> : MongoDB replica set name (required for the <code>replset</code> and <code>sharding</code> groups)</li>
+<li><code>-start</code> : Absolute start time (<code>YYYY-MM-DD HH:MM:SS</code>). Defaults to 24 hours before <code>-end</code>.</li>
 </ul>
 <p><strong>Example:</strong></p>
 <pre><code class="language-bash">$ export PMM_TOKEN=&quot;your_secure_token&quot;
@@ -106,19 +105,6 @@ $ ./lumograph list-services -endpoint https://pmmdemo.percona.com
 <p>This command outputs a list of the various graph group tags available for rendering. Use these names in the <code>-groups</code> flag of the <code>get-graphs</code> command.</p>
 <p><strong>Example:</strong></p>
 <pre><code class="language-bash">$ ./lumograph list-groups
-</code></pre>
-<hr />
-<h3><code>dipper-sync</code></h3>
-<p><em>Compresses the images in <image-directory>, and uploads them to Dipper.</em></p>
-<p><strong>Required Flags:</strong></p>
-<ul>
-<li><code>-hostname</code> : Hostname associated with the images.</li>
-<li><code>-projectid</code> : Dipper Project ID.</li>
-<li><code>-token</code> : Dipper API token (can also use DIPPER_TOKEN env var).</li>
-</ul>
-<p><strong>Example:</strong></p>
-<pre><code class="language-bash">$ export DIPPER_TOKEN=&quot;dipper_token&quot;
-$ ./lumograph dipper-sync -hostname mysql1.int.company.com -projectid PS0018888 mysql1-service/
 </code></pre>
 
       </div>

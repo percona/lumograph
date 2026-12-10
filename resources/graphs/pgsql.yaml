@@ -3,8 +3,8 @@ dashboards:
     groups:
       - pgsql
     graphs:
-      - PostgreSQL Connections
-      - Active Connections
+      - Connections
+      - QPS
       - Tuples
       - Read Tuple Activity
       - Tuples Changes by Queries
@@ -16,8 +16,12 @@ dashboards:
       - Temp Files Utilization
       - Conflicts/Deadlocks
       - Number of Locks
-      - Operations with Blocks
-      - Buffers
-      - Canceled Queries
-      - Cache Hit Ratio
-      - Checkpoint stats
+  - name: PostgreSQL_Instances_Compare
+    groups:
+      - pgsql
+    graphs:
+      - "$service_name - Operations with Blocks"
+      - "$service_name - Buffers"
+      - "$service_name - Canceled Queries"
+      - "$service_name - Cache Hit Ratio"
+      - "$service_name - Checkpoint stats"

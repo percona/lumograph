@@ -1,7 +1,5 @@
 package main
 
-//go:generate go run rebuild-config.go resources/graphs
-
 import (
 	"fmt"
 	"maps"
@@ -12,11 +10,16 @@ import (
 	"go.uber.org/zap"
 )
 
+//go:generate go run rebuild-config.go types.go logger.go resources/graphs
+
 var Version = "dev"
 
 func main() {
 
-	cmd, cfg := parseFlags()
+	cmd, cfg, err := loadConfig()
+	if err != nil {
+		zap.S().Fatalf("error: %v", err)
+	}
 
 	zap.S().Infof("--- Lumograph %s ---", Version)
 
@@ -27,8 +30,6 @@ func main() {
 		executeListServices(&cfg)
 	case getGraphsCommand:
 		executeGetGraphs(&cfg)
-	case dipperSyncCommand:
-		executeDipperSync(&cfg)
 	}
 }
 
@@ -45,26 +46,37 @@ func executeListGroups() {
 	}
 }
 
+// executeListServices prints every PMM service to stdout, grouped by service
+// type, with each group sorted by service name.
 func executeListServices(cfg *LumoConfig) {
 
-	if cfg.Endpoint == "" {
-		zap.S().Fatalf("%v: -endpoint flag is required", ErrFlagRequired)
+	services, err := fetchServices(cfg)
+	if err != nil {
+		zap.S().Fatalf("Failed to retrieve services: %v", err)
 	}
 
-	if cfg.Token == "" {
-		zap.S().Fatalf("%v: -token flag is required", ErrFlagRequired)
+	// Group the services by their type
+	byType := make(map[string][]string)
+	for _, service := range services {
+		if service.ServiceName == "" {
+			continue
+		}
+
+		byType[service.ServiceType] = append(byType[service.ServiceType], service.ServiceName)
 	}
 
-	listServices(cfg.Endpoint, cfg.Token, cfg.Debug)
-}
+	// Sort the service types so the groups are emitted deterministically
+	types := slices.Collect(maps.Keys(byType))
+	sort.Strings(types)
 
-func executeGetGraphs(cfg *LumoConfig) {
+	for _, sType := range types {
+		names := byType[sType]
+		sort.Strings(names)
 
-	if err := prepareGetGraphs(cfg); err != nil {
-		zap.S().Fatal(err)
-	}
+		_, _ = fmt.Fprintf(os.Stdout, "%s:\n", sType)
 
-	for graphGroup := range cfg.Groups {
-		renderGraphGroup(cfg, graphGroup)
+		for _, name := range names {
+			_, _ = fmt.Fprintf(os.Stdout, "  - %s\n", name)
+		}
 	}
 }

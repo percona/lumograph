@@ -4,8 +4,8 @@
 
 # Lumograph
 
-**Lumograph** is a vibe-coded replacement for the Grafana renderer plugin when used with 'Percona Monitoring and Management', and Dipper.
-It is a single, statically compiled Go binary with embedded fonts and configurations to render timeseries data as PNG images.
+**Lumograph** is a vibe-coded replacement for the Grafana renderer plugin when used with 'Percona Monitoring and Management'.
+It is a single, statically compiled Go binary with built-in fonts and embedded configurations to render timeseries data as PNG images.
 
 ---
 
@@ -14,7 +14,6 @@ It is a single, statically compiled Go binary with embedded fonts and configurat
 - Generic Linux x86_64, or macos arm64
 - Accessible Percona Monitoring and Management server
 -- Must create a new, temporary, Service Account with 'Admin' level privilege ([PMM-15192](https://perconadev.atlassian.net/browse/PMM-15192))
-- For Dipper sync, Lumograph needs internet access to Dipper
 
 ---
 
@@ -45,11 +44,12 @@ This is the primary functionality of Lumograph. It fetches the data from the rem
 - `-debug` : Enables verbose structured logging, including raw HTTP payloads and data structures.
 - `-end` : Absolute end time (`YYYY-MM-DD HH:MM:SS`). Defaults to now.
 - `-insecure-tls` : Disable TLS certificate verification (for self-signed certs)
-- `-interval` : The time interval for rates/averages. Defaults to `5m` (PMM default).
+- `-interval` : The time interval for rates/averages. Defaults to `5m` (PMM default). Must be shorter than the time range.
+- `-last` : Relative lookback window (e.g., `30m`, `12h`, `7d`). Cannot be combined with `-start`/`-end`.
 - `-node` : Must supply the node name if not automatically detected.
 - `-outdir` : Output directory for graphs. Defaults to service name.
-- `-replset` : MongoDB replica set name
-- `-start` : Absolute start time (`YYYY-MM-DD HH:MM:SS`). Defaults to 24 hours ago.
+- `-replset` : MongoDB replica set name (required for the `replset` and `sharding` groups)
+- `-start` : Absolute start time (`YYYY-MM-DD HH:MM:SS`). Defaults to 24 hours before `-end`.
 
 
 **Example:**
@@ -89,22 +89,6 @@ This command outputs a list of the various graph group tags available for render
 **Example:**
 ```bash
 $ ./lumograph list-groups
-```
-
----
-
-### `dipper-sync`
-*Compresses the images in <image-directory>, and uploads them to Dipper.*
-
-**Required Flags:**
-- `-hostname` : Hostname associated with the images.
-- `-projectid` : Dipper Project ID.
-- `-token` : Dipper API token (can also use DIPPER_TOKEN env var).
-
-**Example:**
-```bash
-$ export DIPPER_TOKEN="dipper_token"
-$ ./lumograph dipper-sync -hostname mysql1.int.company.com -projectid PS0018888 mysql1-service/
 ```
 
 ---

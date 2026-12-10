@@ -33,13 +33,13 @@ dashboards:
       - InnoDB Checkpoint Age
       - InnoDB Log File Usage Hourly
       - InnoDB Row Lock Wait Activity
-      - Innodb Row Lock Wait Time
+      - InnoDB Row Lock Wait Time
       - Transaction History
       - InnoDB AHI Miss Ratio
       - InnoDB AHI Usage
       - InnoDB Contention - OS Waits
       - InnoDB Contention - Spin Rounds
-      - Innodb Flushing by Type
+      - InnoDB Flushing by Type
 
   - name: MySQL_Replication_Summary
     groups:

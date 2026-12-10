@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/format"
 	"io"
 	"net/http"
 	"os"
@@ -17,7 +18,6 @@ import (
 	"time"
 
 	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -26,22 +26,16 @@ const pmmBaseURL = "https://raw.githubusercontent.com/percona/pmm/refs/tags/v3.8
 
 var (
 	ErrUnexpectedHTTPStatus = errors.New("unexpected HTTP status")
+	ErrGraphsNotFound       = errors.New("graphs not found upstream")
+	ErrNoGraphs             = errors.New("no graph configs were processed")
+	ErrBadDashboard         = errors.New("dashboard is missing 'name' or 'groups'")
+	ErrBadGraph             = errors.New("graph cannot be drawn")
 
 	// Path to graph yaml
 	graphsPath = "resources/graphs"
 )
 
-type SeriesConfig struct {
-	Legend string `json:"legend"`
-	Expr   string `json:"expr"`
-}
-
-type GraphConfig struct {
-	Title  string         `json:"title"`
-	Groups []string       `json:"groups"`
-	Unit   string         `json:"unit,omitempty"`
-	Series []SeriesConfig `json:"series"`
-}
+// SeriesConfig and GraphConfig come from types.go (see the go:generate line in main.go)
 
 type GrafanaDashboard struct {
 	Panels []GrafanaPanel `json:"panels"`
@@ -52,6 +46,17 @@ type GrafanaPanel struct {
 		Defaults struct {
 			Unit string `json:"unit"`
 		} `json:"defaults"`
+		// Per-series settings; options is a name or /regex/ for byName and byRegexp
+		Overrides []struct {
+			Matcher struct {
+				ID      string `json:"id"`
+				Options any    `json:"options"`
+			} `json:"matcher"`
+			Properties []struct {
+				ID    string `json:"id"`
+				Value any    `json:"value"`
+			} `json:"properties"`
+		} `json:"overrides"`
 	} `json:"fieldConfig"`
 	Type  string `json:"type"`
 	Title string `json:"title"`
@@ -78,88 +83,69 @@ type YamlDashboard struct {
 
 func main() {
 
-	// Logger
-	initLogger()
+	// Logger, shared with the app via logger.go (see the go:generate line in main.go)
+	initLogger(false)
 
 	// Get path to graphs yaml files
-	files := resolveSourceFiles()
-
-	var globalConfigs []GraphConfig
-
-	// Process each yaml file
-	for _, file := range files {
-		zap.S().Infof("Processing %s...", file)
-		configs := processYamlFile(file)
-		globalConfigs = append(globalConfigs, configs...)
+	// Every YAML file in resources/graphs, so a new file can't be silently skipped
+	files, err := filepath.Glob(filepath.Join(graphsPath, "*.yaml"))
+	if err != nil || len(files) == 0 {
+		zap.S().Fatalf("no graph yaml files found in %s: %v", graphsPath, err)
 	}
 
-	saveGraphConfigs(globalConfigs)
+	// Group name -> graphs. A graph belongs to every group its dashboard lists.
+	grouped := make(map[string][]GraphConfig)
+
+	// Process each yaml file
+	// Any failure aborts, so a release is never built with graphs silently missing
+	for _, file := range files {
+		zap.S().Infof("Processing %s...", file)
+
+		if err := processYamlFile(file, grouped); err != nil {
+			zap.S().Fatalf("%s: %v", file, err)
+		}
+	}
+
+	if err := saveGraphConfigs(grouped); err != nil {
+		zap.S().Fatal(err)
+	}
 
 	zap.S().Info("Generation Done.")
 }
 
-func resolveSourceFiles() []string {
-
-	// Check the path to the graphs yaml exists
-	_, err := os.Stat(graphsPath)
-	if err != nil {
-		zap.S().Fatalf("path to graphs not found at %s: %v", graphsPath, err)
-	}
-
-	var files []string
-
-	targetFiles := []string{"os.yaml", "mysql.yaml", "pgsql.yaml", "mongo.yaml", "valkey.yaml"}
-	for _, f := range targetFiles {
-		path := filepath.Join(graphsPath, f)
-		if _, err := os.Stat(path); err == nil {
-			files = append(files, path)
-		}
-	}
-
-	if len(files) == 0 {
-		zap.S().Fatalf("no valid yaml files found at %s", graphsPath)
-	}
-
-	return files
-}
-
-func processYamlFile(file string) []GraphConfig {
+// processYamlFile converts every dashboard in file and adds its graphs to each
+// of the dashboard's groups.
+func processYamlFile(file string, grouped map[string][]GraphConfig) error {
 
 	data, err := os.ReadFile(file) // #nosec
 	if err != nil {
-		zap.S().Errorf("  error reading file %s: %v", file, err)
-		return nil
+		return fmt.Errorf("error reading file: %w", err)
 	}
 
 	var config YamlConfig
 	if err := yaml.Unmarshal(data, &config); err != nil {
-		zap.S().Errorf("  error parsing YAML: %v", err)
-		return nil
+		return fmt.Errorf("error parsing YAML: %w", err)
 	}
-
-	var fileConfigs []GraphConfig
 
 	for _, dash := range config.Dashboards {
-		if dash.Name == "" {
-			zap.S().Error("    Dashboard missing name.")
-			continue
+		if dash.Name == "" || len(dash.Groups) == 0 {
+			return fmt.Errorf("%w: '%s'", ErrBadDashboard, dash.Name)
 		}
 
-		if len(dash.Groups) == 0 {
-			zap.S().Errorf("    Dashboard '%s' missing groups.", dash.Name)
-			continue
+		dashConfigs, err := fetchAndTransformDashboard(dash)
+		if err != nil {
+			return fmt.Errorf("%s: %w", dash.Name, err)
 		}
 
-		dashConfigs := fetchAndTransformDashboard(dash)
-		if dashConfigs != nil {
-			fileConfigs = append(fileConfigs, dashConfigs...)
+		for _, g := range dash.Groups {
+			grouped[g] = append(grouped[g], dashConfigs...)
 		}
 	}
 
-	return fileConfigs
+	return nil
 }
 
-func fetchAndTransformDashboard(dash YamlDashboard) []GraphConfig {
+func fetchAndTransformDashboard(dash YamlDashboard) ([]GraphConfig, error) {
 
 	// If the raw github path is different from the dashboard name
 	subdir := dash.Subdir
@@ -171,8 +157,7 @@ func fetchAndTransformDashboard(dash YamlDashboard) []GraphConfig {
 	}
 
 	if subdir == "" {
-		zap.S().Errorf("    error parsing subdir from name: '%s'", dash.Name)
-		return nil
+		return nil, fmt.Errorf("%w: cannot parse subdir from name", ErrBadDashboard)
 	}
 
 	fetchUrl := pmmBaseURL + subdir + "/" + dash.Name + ".json"
@@ -181,21 +166,61 @@ func fetchAndTransformDashboard(dash YamlDashboard) []GraphConfig {
 
 	grafanaDash, err := downloadGrafanaDashboard(fetchUrl)
 	if err != nil {
-		zap.S().Errorf("    %v", err)
-		return nil
+		return nil, err
 	}
 
-	configs := mapGrafanaToLumo(dash, grafanaDash)
+	configs, missing := mapGrafanaToLumo(dash, grafanaDash)
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("%w: %q", ErrGraphsNotFound, missing)
+	}
+
 	if len(configs) == 0 {
-		zap.S().Fatalf("No graph configs were processed for %s", dash.Name)
+		return nil, ErrNoGraphs
+	}
+
+	// The app trusts this data as-is, so reject graphs it can't draw now
+	for _, c := range configs {
+		if len(c.Series) == 0 {
+			return nil, fmt.Errorf("%w: '%s' has no series", ErrBadGraph, c.Title)
+		}
+
+		for _, s := range c.Series {
+			if s.Legend == "" || s.Expr == "" {
+				return nil, fmt.Errorf("%w: '%s' has a series with no legend or expression", ErrBadGraph, c.Title)
+			}
+		}
 	}
 
 	zap.S().Infof("  Successfully downloaded and processed %s", dash.Name)
 
-	return configs
+	return configs, nil
 }
 
+// downloadGrafanaDashboard retries a few times so one network blip doesn't
+// fail a release
 func downloadGrafanaDashboard(url string) (*GrafanaDashboard, error) {
+
+	const attempts = 3
+
+	var err error
+
+	for i := 1; i <= attempts; i++ {
+		var dash *GrafanaDashboard
+
+		if dash, err = downloadGrafanaDashboardOnce(url); err == nil {
+			return dash, nil
+		}
+
+		if i < attempts {
+			zap.S().Warnf("    attempt %d of %d failed, retrying: %v", i, attempts, err)
+			time.Sleep(2 * time.Second)
+		}
+	}
+
+	return nil, err
+}
+
+func downloadGrafanaDashboardOnce(url string) (*GrafanaDashboard, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -229,15 +254,19 @@ func downloadGrafanaDashboard(url string) (*GrafanaDashboard, error) {
 	return &grafanaDash, nil
 }
 
-func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) []GraphConfig {
+// mapGrafanaToLumo converts the wanted panels into GraphConfigs. It also returns
+// the wanted graph titles that were not found in the dashboard.
+func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) ([]GraphConfig, []string) {
 
 	var lumoConfigs []GraphConfig
 
-	// A O(1) lookup map of the graphs we want in our config
+	// A O(1) lookup map of the graphs we want in our config, and the ones found
 	wantedGraphs := make(map[string]bool)
 	for _, g := range dash.Graphs {
 		wantedGraphs[g] = true
 	}
+
+	found := make(map[string]bool)
 
 	// Variable function definition
 	var processPanels func(panels []GrafanaPanel)
@@ -266,6 +295,8 @@ func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) []Graph
 				continue
 			}
 
+			found[p.Title] = true
+
 			unit := ""
 			if len(p.Yaxes) > 0 {
 				unit = p.Yaxes[0].Format
@@ -286,8 +317,14 @@ func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) []Graph
 				// Replace some PromQL variables that don't matter to us
 				cleanExpr = strings.ReplaceAll(cleanExpr, "$environment", ".*")
 
+				// Upstream bug: this series is a 0-1 fraction on a 0-100 percent graph
+				if p.Title == "CPU Usage" && t.LegendFormat == "Max Core Utilization" {
+					cleanExpr = "(" + cleanExpr + ") * 100"
+				}
+
 				series = append(series, SeriesConfig{
 					Legend: t.LegendFormat,
+					Unit:   seriesUnit(&p, t.LegendFormat),
 					Expr:   cleanExpr,
 				})
 			}
@@ -298,7 +335,6 @@ func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) []Graph
 			// Add to our global config
 			lumoConfigs = append(lumoConfigs, GraphConfig{
 				Title:  title,
-				Groups: dash.Groups,
 				Unit:   unit,
 				Series: series,
 			})
@@ -309,24 +345,58 @@ func mapGrafanaToLumo(dash YamlDashboard, grafanaDash *GrafanaDashboard) []Graph
 
 	processPanels(grafanaDash.Panels)
 
-	return lumoConfigs
+	var missing []string
+
+	for _, g := range dash.Graphs {
+		if !found[g] {
+			missing = append(missing, g)
+		}
+	}
+
+	return lumoConfigs, missing
+}
+
+// seriesUnit returns the unit a panel override sets for the series with this
+// legend (matched by name or /regex/, like Grafana), or "" for the panel's unit.
+func seriesUnit(p *GrafanaPanel, legend string) string {
+
+	unit := ""
+
+	for _, o := range p.FieldConfig.Overrides {
+
+		opt, _ := o.Matcher.Options.(string)
+
+		switch o.Matcher.ID {
+		case "byName":
+			if opt != legend {
+				continue
+			}
+		case "byRegexp":
+			re, err := regexp.Compile(strings.TrimSuffix(strings.TrimPrefix(opt, "/"), "/"))
+			if err != nil || !re.MatchString(legend) {
+				continue
+			}
+		default:
+			continue
+		}
+
+		// Later overrides win, as in Grafana
+		for _, prop := range o.Properties {
+			if v, ok := prop.Value.(string); ok && prop.ID == "unit" {
+				unit = v
+			}
+		}
+	}
+
+	return unit
 }
 
 // saveGraphConfigs writes out graphs.go, containing the native struct definitions
 // for all the graphs that LumoGraph can create
-func saveGraphConfigs(configs []GraphConfig) {
+func saveGraphConfigs(grouped map[string][]GraphConfig) error {
 
-	if len(configs) == 0 {
-		zap.S().Fatal("No graph configs were generated.")
-	}
-
-	// "Groupify" the graphs. A single graph may belong to multiple groups,
-	// in which case it appears under each of its group keys.
-	grouped := make(map[string][]GraphConfig)
-	for _, c := range configs {
-		for _, g := range c.Groups {
-			grouped[g] = append(grouped[g], c)
-		}
+	if len(grouped) == 0 {
+		return ErrNoGraphs
 	}
 
 	var sb strings.Builder
@@ -351,13 +421,17 @@ func saveGraphConfigs(configs []GraphConfig) {
 
 			fmt.Fprintf(&sb, "\t\t{\n")
 			fmt.Fprintf(&sb, "\t\t\tTitle:  %q,\n", c.Title)
-			fmt.Fprintf(&sb, "\t\t\tGroups: %s,\n", formatStringSlice(c.Groups))
 			fmt.Fprintf(&sb, "\t\t\tUnit:   %q,\n", c.Unit)
 			fmt.Fprintf(&sb, "\t\t\tSeries: []SeriesConfig{\n")
 
 			for _, s := range c.Series {
 				fmt.Fprintf(&sb, "\t\t\t\t{\n")
 				fmt.Fprintf(&sb, "\t\t\t\t\tLegend: %q,\n", s.Legend)
+
+				if s.Unit != "" {
+					fmt.Fprintf(&sb, "\t\t\t\t\tUnit: %q,\n", s.Unit)
+				}
+
 				fmt.Fprintf(&sb, "\t\t\t\t\tExpr:   %q,\n", s.Expr)
 				fmt.Fprintf(&sb, "\t\t\t\t},\n")
 			}
@@ -371,46 +445,18 @@ func saveGraphConfigs(configs []GraphConfig) {
 
 	sb.WriteString("}\n")
 
+	// gofmt the output so a regenerate matches the committed file
+	src, err := format.Source([]byte(sb.String()))
+	if err != nil {
+		return fmt.Errorf("error formatting lumographs.go: %w", err)
+	}
+
 	// #nosec
-	if err := os.WriteFile("lumographs.go", []byte(sb.String()), 0o644); err != nil {
-		zap.S().Errorf("error writing lumographs.go: %v", err)
-		return
+	if err := os.WriteFile("lumographs.go", src, 0o644); err != nil {
+		return fmt.Errorf("error writing lumographs.go: %w", err)
 	}
 
 	zap.S().Infof("-> Successfully generated lumographs.go")
-}
 
-func initLogger() {
-
-	config := zap.NewDevelopmentConfig()
-	config.EncoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
-	config.DisableCaller = true
-	config.DisableStacktrace = true
-
-	config.Level = zap.NewAtomicLevelAt(zapcore.InfoLevel)
-
-	logger, err := config.Build()
-	if err != nil {
-		os.Exit(1)
-	}
-
-	zap.ReplaceGlobals(logger)
-}
-
-// formatStringSlice renders a []string as a Go slice literal, e.g. []string{"a", "b"}
-func formatStringSlice(items []string) string {
-
-	quoted := make([]string, len(items))
-	for i, item := range items {
-		quoted[i] = fmt.Sprintf("%q", item)
-	}
-
-	return "[]string{" + strings.Join(quoted, ", ") + "}"
-}
-
-func toSnakeCase(s string) string {
-	s = strings.ToLower(s)
-	re := regexp.MustCompile(`[^a-z0-9]+`)
-	s = re.ReplaceAllString(s, "_")
-	return strings.Trim(s, "_")
+	return nil
 }

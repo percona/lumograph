@@ -5,9 +5,8 @@ package main
 var LumoGraphs = map[string][]GraphConfig{
 	"async": {
 		{
-			Title:  "MySQL replication lag",
-			Groups: []string{"async"},
-			Unit:   "s",
+			Title: "MySQL replication lag",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -18,9 +17,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"aurora": {
 		{
-			Title:  "Amazon Aurora Transaction Commits",
-			Groups: []string{"aurora"},
-			Unit:   "ops",
+			Title: "Amazon Aurora Transaction Commits",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Number of Amazon Aurora Commits ",
@@ -33,9 +31,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Amazon Aurora Load",
-			Groups: []string{"aurora"},
-			Unit:   "short",
+			Title: "Amazon Aurora Load",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Write Transaction Commit Load",
@@ -64,9 +61,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Aurora Memory Used",
-			Groups: []string{"aurora"},
-			Unit:   "bytes",
+			Title: "Aurora Memory Used",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Aurora Lock Manager Memory",
@@ -79,9 +75,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Amazon Aurora Statement Latency",
-			Groups: []string{"aurora"},
-			Unit:   "µs",
+			Title: "Amazon Aurora Statement Latency",
+			Unit:  "µs",
 			Series: []SeriesConfig{
 				{
 					Legend: "DDL Latency",
@@ -106,9 +101,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Amazon Aurora Special Command Counters",
-			Groups: []string{"aurora"},
-			Unit:   "ops",
+			Title: "Amazon Aurora Special Command Counters",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{command}}",
@@ -117,9 +111,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Amazon Aurora Problems",
-			Groups: []string{"aurora"},
-			Unit:   "ops",
+			Title: "Amazon Aurora Problems",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Thread Deadlocks",
@@ -138,9 +131,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"gr": {
 		{
-			Title:  "Replication Lag",
-			Groups: []string{"gr"},
-			Unit:   "s",
+			Title: "Replication Lag",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -149,9 +141,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Replication Delay",
-			Groups: []string{"gr"},
-			Unit:   "s",
+			Title: "Replication Delay",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -160,9 +151,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Transactions in the Queue for Checking",
-			Groups: []string{"gr"},
-			Unit:   "short",
+			Title: "Transactions in the Queue for Checking",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -173,9 +163,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"innodb": {
 		{
-			Title:  "InnoDB Row Reads",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Row Reads",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Rows {{ operation }}",
@@ -184,9 +173,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Row Writes",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Row Writes",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Rows {{ operation }}",
@@ -195,9 +183,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Data IO",
-			Groups: []string{"innodb"},
-			Unit:   "ops",
+			Title: "InnoDB Data IO",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Data Reads",
@@ -214,9 +201,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB FSyncs",
-			Groups: []string{"innodb"},
-			Unit:   "ops",
+			Title: "InnoDB FSyncs",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Data Fsyncs",
@@ -229,9 +215,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Pending IO",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Pending IO",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Pending Data Reads",
@@ -248,9 +233,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB IO Targets Bandwidth",
-			Groups: []string{"innodb"},
-			Unit:   "Bps",
+			Title: "InnoDB IO Targets Bandwidth",
+			Unit:  "Bps",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{event_name}} ",
@@ -259,9 +243,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Buffer Pool Data",
-			Groups: []string{"innodb"},
-			Unit:   "bytes",
+			Title: "InnoDB Buffer Pool Data",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Data Total",
@@ -278,9 +261,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Buffer Pool Page Activity",
-			Groups: []string{"innodb"},
-			Unit:   "ops",
+			Title: "InnoDB Buffer Pool Page Activity",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Pages Created",
@@ -297,9 +279,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Buffer Pool Requests",
-			Groups: []string{"innodb"},
-			Unit:   "ops",
+			Title: "InnoDB Buffer Pool Requests",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Read Requests",
@@ -312,9 +293,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Checkpoint Age",
-			Groups: []string{"innodb"},
-			Unit:   "bytes",
+			Title: "InnoDB Checkpoint Age",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Uncheckpointed Bytes",
@@ -327,9 +307,30 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Log File Usage Hourly",
-			Groups: []string{"innodb"},
-			Unit:   "bytes",
+			Title: "InnoDB Flushing by Type",
+			Unit:  "ops",
+			Series: []SeriesConfig{
+				{
+					Legend: "Adaptive Flushing",
+					Expr:   "avg by (service_name) ((rate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_adaptive_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_adaptive_total_pages{service_name=~\"$service_name\"}[5m])))",
+				},
+				{
+					Legend: "LRU Flushing",
+					Expr:   "avg by (service_name) ((rate(mysql_info_schema_innodb_metrics_buffer_buffer_LRU_batch_flush_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_LRU_batch_flush_total_pages{service_name=~\"$service_name\"}[5m]))) ",
+				},
+				{
+					Legend: "Background Flushing",
+					Expr:   "(rate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_background_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_background_total_pages{service_name=~\"$service_name\"}[5m])) ",
+				},
+				{
+					Legend: "Sync Flushing",
+					Expr:   "avg by (service_name) ((rate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_sync_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_sync_total_pages{service_name=~\"$service_name\"}[5m])))",
+				},
+			},
+		},
+		{
+			Title: "InnoDB Log File Usage Hourly",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Data Written to Log Files",
@@ -342,9 +343,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Row Lock Wait Activity",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Row Lock Wait Activity",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Deadlocks",
@@ -361,9 +361,18 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Transaction History",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Row Lock Wait Time",
+			Unit:  "ms",
+			Series: []SeriesConfig{
+				{
+					Legend: "Avg Row Lock Wait Time",
+					Expr:   "avg by (service_name) (rate(mysql_global_status_innodb_row_lock_time{service_name=~\"$service_name\"}[$interval])/rate(mysql_global_status_innodb_row_lock_waits{service_name=~\"$service_name\"}[$interval]) or irate(mysql_global_status_innodb_row_lock_time{service_name=~\"$service_name\"}[5m])/irate(mysql_global_status_innodb_row_lock_waits{service_name=~\"$service_name\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "Transaction History",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Transaction History Length",
@@ -376,9 +385,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB AHI Usage",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB AHI Usage",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "AHI - Total Searches",
@@ -391,9 +399,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB AHI Miss Ratio",
-			Groups: []string{"innodb"},
-			Unit:   "percentunit",
+			Title: "InnoDB AHI Miss Ratio",
+			Unit:  "percentunit",
 			Series: []SeriesConfig{
 				{
 					Legend: "AHI - Miss Ratio",
@@ -402,9 +409,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Contention - OS Waits",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Contention - OS Waits",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "RW Locks S OS Waits",
@@ -421,9 +427,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "InnoDB Contention - Spin Rounds",
-			Groups: []string{"innodb"},
-			Unit:   "short",
+			Title: "InnoDB Contention - Spin Rounds",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "RW Locks S Spin Rounds",
@@ -442,9 +447,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"mongo": {
 		{
-			Title:  "Command Operations",
-			Groups: []string{"mongo"},
-			Unit:   "ops",
+			Title: "Command Operations",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "repl_{{type}}",
@@ -461,9 +465,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Latency Detail",
-			Groups: []string{"mongo"},
-			Unit:   "µs",
+			Title: "Latency Detail",
+			Unit:  "µs",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -472,9 +475,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Connections",
-			Groups: []string{"mongo"},
-			Unit:   "short",
+			Title: "Connections",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Connections",
@@ -483,9 +485,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Cursors",
-			Groups: []string{"mongo"},
-			Unit:   "short",
+			Title: "Cursors",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{state}}",
@@ -494,9 +495,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Document Operations",
-			Groups: []string{"mongo"},
-			Unit:   "ops",
+			Title: "Document Operations",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{state}}",
@@ -505,9 +505,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Queued Operations",
-			Groups: []string{"mongo"},
-			Unit:   "ops",
+			Title: "Queued Operations",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -516,9 +515,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Query Efficiency",
-			Groups: []string{"mongo"},
-			Unit:   "percentunit",
+			Title: "Query Efficiency",
+			Unit:  "percentunit",
 			Series: []SeriesConfig{
 				{
 					Legend: "Document",
@@ -531,9 +529,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Scanned and Moved Objects",
-			Groups: []string{"mongo"},
-			Unit:   "ops",
+			Title: "Scanned and Moved Objects",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{state}}",
@@ -548,9 +545,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"mysql": {
 		{
-			Title:  "MySQL Connections",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Connections",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Connections",
@@ -567,9 +563,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Aborted Connections",
-			Groups: []string{"mysql"},
-			Unit:   "ops",
+			Title: "MySQL Aborted Connections",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Aborted Connects (attempts)",
@@ -582,9 +577,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Client Thread Activity",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Client Thread Activity",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Peak Threads Connected",
@@ -601,9 +595,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Temporary Objects",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Temporary Objects",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Created Tmp Tables",
@@ -620,9 +613,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Select Types",
-			Groups: []string{"mysql"},
-			Unit:   "ops",
+			Title: "MySQL Select Types",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Select Full Join",
@@ -647,9 +639,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Sorts",
-			Groups: []string{"mysql"},
-			Unit:   "ops",
+			Title: "MySQL Sorts",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Sort Rows",
@@ -670,9 +661,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Questions",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Questions",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Questions",
@@ -681,9 +671,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Top Command Counters",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "Top Command Counters",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Com_{{ command }}",
@@ -692,9 +681,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Handlers",
-			Groups: []string{"mysql"},
-			Unit:   "ops",
+			Title: "MySQL Handlers",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{ handler }}",
@@ -703,9 +691,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Query Cache Activity",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Query Cache Activity",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Hits",
@@ -730,9 +717,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Table Open Cache Status",
-			Groups: []string{"mysql"},
-			Unit:   "ops",
+			Title: "MySQL Table Open Cache Status",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Openings",
@@ -757,9 +743,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Open Tables",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Open Tables",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Open Tables",
@@ -772,9 +757,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "MySQL Table Definition Cache",
-			Groups: []string{"mysql"},
-			Unit:   "short",
+			Title: "MySQL Table Definition Cache",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Open Table Definitions",
@@ -793,9 +777,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"os": {
 		{
-			Title:  "CPU Usage",
-			Groups: []string{"os"},
-			Unit:   "percent",
+			Title: "CPU Usage",
+			Unit:  "percent",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{ mode }}",
@@ -803,14 +786,13 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 				{
 					Legend: "Max Core Utilization",
-					Expr:   "clamp_max(max by (node_name) (sum  by (cpu,node_name) ( (clamp_max(rate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[$interval]),1)) or (clamp_max(irate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[5m]),1)) )),1)",
+					Expr:   "(clamp_max(max by (node_name) (sum  by (cpu,node_name) ( (clamp_max(rate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[$interval]),1)) or (clamp_max(irate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[5m]),1)) )),1)) * 100",
 				},
 			},
 		},
 		{
-			Title:  "CPU Saturation and Max Core Usage",
-			Groups: []string{"os"},
-			Unit:   "short",
+			Title: "CPU Saturation and Max Core Usage",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Normalized CPU Load",
@@ -818,6 +800,7 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 				{
 					Legend: "Max CPU Core Utilization",
+					Unit:   "percentunit",
 					Expr:   "clamp_max(max by (node_name) (sum  by (cpu,node_name) ( (clamp_max(rate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[$interval]),1)) or (clamp_max(irate(node_cpu_seconds_total{node_name=~\"$node_name\",mode!=\"idle\",mode!=\"iowait\"}[5m]),1)) )),1)",
 				},
 				{
@@ -827,9 +810,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Memory Utilization",
-			Groups: []string{"os"},
-			Unit:   "bytes",
+			Title: "Memory Utilization",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Free",
@@ -854,9 +836,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Swap Activity",
-			Groups: []string{"os"},
-			Unit:   "Bps",
+			Title: "Swap Activity",
+			Unit:  "Bps",
 			Series: []SeriesConfig{
 				{
 					Legend: "Swap In (Reads)",
@@ -873,9 +854,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "IO Activity",
-			Groups: []string{"os"},
-			Unit:   "Bps",
+			Title: "IO Activity",
+			Unit:  "Bps",
 			Series: []SeriesConfig{
 				{
 					Legend: "Disk Reads (Page In)",
@@ -892,9 +872,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Disk IO Latency",
-			Groups: []string{"os"},
-			Unit:   "s",
+			Title: "Disk IO Latency",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "Read Latency",
@@ -915,9 +894,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Network Traffic",
-			Groups: []string{"os"},
-			Unit:   "Bps",
+			Title: "Network Traffic",
+			Unit:  "Bps",
 			Series: []SeriesConfig{
 				{
 					Legend: "Inbound",
@@ -932,9 +910,32 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"pgsql": {
 		{
-			Title:  "Number of Locks",
-			Groups: []string{"pgsql"},
-			Unit:   "short",
+			Title: "Connections",
+			Unit:  "short",
+			Series: []SeriesConfig{
+				{
+					Legend: "{{state}}",
+					Expr:   "avg by (service_name,state) (sum(max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[$interval]) or max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[1m])) by (state))",
+				},
+				{
+					Legend: "Total",
+					Expr:   "sum(max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[$interval]) or max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[1m]))",
+				},
+			},
+		},
+		{
+			Title: "QPS",
+			Unit:  "short",
+			Series: []SeriesConfig{
+				{
+					Legend: "{{datname}}",
+					Expr:   "topk(5, avg by (datname) (rate(pg_stat_database_xact_commit{service_name=~\"$service_name\", datname!~\"template1|template0\"}[$interval])))",
+				},
+			},
+		},
+		{
+			Title: "Number of Locks",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{mode}} - {{datname}}",
@@ -943,9 +944,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Tuples",
-			Groups: []string{"pgsql"},
-			Unit:   "short",
+			Title: "Tuples",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Fetched",
@@ -970,9 +970,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Read Tuple Activity",
-			Groups: []string{"pgsql"},
-			Unit:   "ops",
+			Title: "Read Tuple Activity",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Rows returned by queries",
@@ -985,9 +984,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Tuples Changes by Queries",
-			Groups: []string{"pgsql"},
-			Unit:   "ops",
+			Title: "Tuples Changes by Queries",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Rows inserted by queries",
@@ -1004,9 +1002,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Transactions",
-			Groups: []string{"pgsql"},
-			Unit:   "ops",
+			Title: "Transactions",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Commits",
@@ -1019,9 +1016,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Duration of Transactions",
-			Groups: []string{"pgsql"},
-			Unit:   "s",
+			Title: "Duration of Transactions",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{state}}",
@@ -1030,9 +1026,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Number of Temp Files",
-			Groups: []string{"pgsql"},
-			Unit:   "short",
+			Title: "Number of Temp Files",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{datname}}",
@@ -1041,9 +1036,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Size of Temp Files",
-			Groups: []string{"pgsql"},
-			Unit:   "bytes",
+			Title: "Size of Temp Files",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{datname}}",
@@ -1056,9 +1050,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Temp Files Activity",
-			Groups: []string{"pgsql"},
-			Unit:   "short",
+			Title: "Temp Files Activity",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{datname}}",
@@ -1067,9 +1060,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Temp Files Utilization",
-			Groups: []string{"pgsql"},
-			Unit:   "bytes",
+			Title: "Temp Files Utilization",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{datname}}",
@@ -1078,9 +1070,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Conflicts/Deadlocks",
-			Groups: []string{"pgsql"},
-			Unit:   "ops",
+			Title: "Conflicts/Deadlocks",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Deadlocks",
@@ -1093,9 +1084,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Number of Locks",
-			Groups: []string{"pgsql"},
-			Unit:   "short",
+			Title: "Number of Locks",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{mode}} - {{datname}}",
@@ -1103,12 +1093,101 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 			},
 		},
+		{
+			Title: "$service_name - Operations with Blocks",
+			Unit:  "rps",
+			Series: []SeriesConfig{
+				{
+					Legend: "Read {{datname}}",
+					Expr:   "avg by (service_name,datname) (rate(pg_stat_database_blk_read_time{service_name=~\"$service_name\",datname!~\"template.*\",datname=~\"$database\"}[$interval]) or irate(pg_stat_database_blk_read_time{service_name=~\"$service_name\",datname=~\"$database\",datname!~\"template.*\"}[5m]))",
+				},
+				{
+					Legend: "Write {{datname}}",
+					Expr:   "avg by (service_name,datname) (rate(pg_stat_database_blk_write_time{service_name=~\"$service_name\",datname!~\"template.*\",datname=~\"$database\"}[$interval]) or irate(pg_stat_database_blk_write_time{service_name=~\"$service_name\",datname=~\"$database\",datname!~\"template.*\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Buffers",
+			Unit:  "short",
+			Series: []SeriesConfig{
+				{
+					Legend: "Allocated",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_alloc{service_name=~\"$service_name\"}[$interval]) or  irate(pg_stat_bgwriter_buffers_alloc{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Fsync calls by a backend",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_backend_fsync{service_name=~\"$service_name\"}[$interval]) or irate(pg_stat_bgwriter_buffers_backend_fsync{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Written directly by a backend",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_backend{service_name=~\"$service_name\"}[$interval]) or irate(pg_stat_bgwriter_buffers_backend{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Written by the background writer",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_clean{service_name=~\"$service_name\"}[$interval]) or  irate(pg_stat_bgwriter_buffers_clean{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Written during checkpoints",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_checkpoint{service_name=~\"$service_name\"}[5m]) or irate(pg_stat_bgwriter_buffers_checkpoint{service_name=~\"$service_name\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Canceled Queries",
+			Unit:  "ops",
+			Series: []SeriesConfig{
+				{
+					Legend: "Pinned buffers",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_bufferpin{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_bufferpin{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Deadlocks",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_deadlock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_deadlock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Lock timeouts",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_lock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_lock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Old snapshots",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_snapshot{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_snapshot{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Dropped tablespaces ",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_tablespace{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_tablespace{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Cache Hit Ratio",
+			Unit:  "percentunit",
+			Series: []SeriesConfig{
+				{
+					Legend: "Cache hit rate {{datname}}",
+					Expr:   "sum by (service_name,datname) (pg_stat_database_blks_hit{service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}) / (sum by (service_name,datname) (pg_stat_database_blks_hit{service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}) +  sum by (service_name,datname) (pg_stat_database_blks_read{service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Checkpoint stats",
+			Unit:  "ops",
+			Series: []SeriesConfig{
+				{
+					Legend: "Files Synchronization to disk",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_checkpoint_sync_time{service_name=~'$service_name',datname!~\"template(0|1)\"}[$interval]) or irate(pg_stat_bgwriter_checkpoint_sync_time{service_name=~'$service_name', datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Written Files to disk",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_checkpoint_write_time{service_name=~'$service_name', datname!~\"template(0|1)\"}[$interval]) or irate(pg_stat_bgwriter_checkpoint_write_time{service_name=~'$service_name', datname!~\"template(0|1)\"}[5m]))",
+				},
+			},
+		},
 	},
 	"pxc": {
 		{
-			Title:  "Percona XtraDB / Galera Cluster Size",
-			Groups: []string{"pxc"},
-			Unit:   "short",
+			Title: "Percona XtraDB / Galera Cluster Size",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Size",
@@ -1117,9 +1196,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Flow Control Paused Time",
-			Groups: []string{"pxc"},
-			Unit:   "percentunit",
+			Title: "Flow Control Paused Time",
+			Unit:  "percentunit",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{ service_name }}",
@@ -1128,9 +1206,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Flow Control Messages Sent",
-			Groups: []string{"pxc"},
-			Unit:   "short",
+			Title: "Flow Control Messages Sent",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{ service_name }}",
@@ -1139,9 +1216,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Average Galera Replication Latency",
-			Groups: []string{"pxc"},
-			Unit:   "s",
+			Title: "Average Galera Replication Latency",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}} - Latency Average",
@@ -1150,9 +1226,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Galera Flow Control",
-			Groups: []string{"pxc"},
-			Unit:   "short",
+			Title: "Galera Flow Control",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "FC Messages Received",
@@ -1164,14 +1239,14 @@ var LumoGraphs = map[string][]GraphConfig{
 				},
 				{
 					Legend: "Paused due to Flow Control",
+					Unit:   "percentunit",
 					Expr:   "avg by (service_name) ((rate(mysql_global_status_wsrep_flow_control_paused_ns{service_name=~\"$service_name\"}[$interval]) or irate(mysql_global_status_wsrep_flow_control_paused_ns{service_name=~\"$service_name\"}[5m])))/1000000000",
 				},
 			},
 		},
 		{
-			Title:  "Available Downtime before SST Required",
-			Groups: []string{"pxc"},
-			Unit:   "s",
+			Title: "Available Downtime before SST Required",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "Time (1h avg)",
@@ -1184,9 +1259,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Galera Writeset Traffic",
-			Groups: []string{"pxc"},
-			Unit:   "bytes",
+			Title: "Galera Writeset Traffic",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Inbound",
@@ -1201,9 +1275,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"replset": {
 		{
-			Title:  "Operation Latencies",
-			Groups: []string{"replset"},
-			Unit:   "µs",
+			Title: "Operation Latencies",
+			Unit:  "µs",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{op_type}} - {{service_name}}",
@@ -1212,9 +1285,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Reads & Writes",
-			Groups: []string{"replset"},
-			Unit:   "none",
+			Title: "Reads & Writes",
+			Unit:  "none",
 			Series: []SeriesConfig{
 				{
 					Legend: "Active Readers - {{service_name}}",
@@ -1235,9 +1307,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Average Connections",
-			Groups: []string{"replset"},
-			Unit:   "short",
+			Title: "Average Connections",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Current - {{service_name}}",
@@ -1254,9 +1325,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Replication Lag",
-			Groups: []string{"replset"},
-			Unit:   "s",
+			Title: "Replication Lag",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1265,9 +1335,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Oplog Recovery Window",
-			Groups: []string{"replset"},
-			Unit:   "s",
+			Title: "Oplog Recovery Window",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{ service_name }}",
@@ -1276,12 +1345,12 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Flow Control",
-			Groups: []string{"replset"},
-			Unit:   "µs",
+			Title: "Flow Control",
+			Unit:  "µs",
 			Series: []SeriesConfig{
 				{
 					Legend: "fc_count",
+					Unit:   "short",
 					Expr:   "max by ()(rate(mongodb_ss_flowControl_isLaggedCount{service_name=~\"$service_name\"}[$interval]))",
 				},
 				{
@@ -1291,9 +1360,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Oplog GB/Hour - $service_name",
-			Groups: []string{"replset"},
-			Unit:   "bytes",
+			Title: "Oplog GB/Hour - $service_name",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1304,9 +1372,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"sharding": {
 		{
-			Title:  "Command Operations",
-			Groups: []string{"sharding"},
-			Unit:   "ops",
+			Title: "Command Operations",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "repl_{{legacy_op_type}}",
@@ -1323,9 +1390,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Operation Latencies",
-			Groups: []string{"sharding"},
-			Unit:   "µs",
+			Title: "Operation Latencies",
+			Unit:  "µs",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{op_type}}",
@@ -1334,9 +1400,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Operations Per Shard",
-			Groups: []string{"sharding"},
-			Unit:   "ops",
+			Title: "Operations Per Shard",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{set}}",
@@ -1345,9 +1410,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Current Connections Per Shard",
-			Groups: []string{"sharding"},
-			Unit:   "short",
+			Title: "Current Connections Per Shard",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{rs_nm}}",
@@ -1356,9 +1420,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Available Connections",
-			Groups: []string{"sharding"},
-			Unit:   "short",
+			Title: "Available Connections",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1367,9 +1430,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Dynamic of Chunks",
-			Groups: []string{"sharding"},
-			Unit:   "cps",
+			Title: "Dynamic of Chunks",
+			Unit:  "cps",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{shard}}",
@@ -1378,9 +1440,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Chunks Move Events",
-			Groups: []string{"sharding"},
-			Unit:   "short",
+			Title: "Chunks Move Events",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{event}}",
@@ -1389,9 +1450,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Chunks Split Events",
-			Groups: []string{"sharding"},
-			Unit:   "short",
+			Title: "Chunks Split Events",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{event}}",
@@ -1400,9 +1460,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Replication Lag by Shard",
-			Groups: []string{"sharding"},
-			Unit:   "s",
+			Title: "Replication Lag by Shard",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "__auto",
@@ -1411,9 +1470,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Oplog Range by Shard",
-			Groups: []string{"sharding"},
-			Unit:   "s",
+			Title: "Oplog Range by Shard",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{set}}",
@@ -1422,12 +1480,12 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Flow Control",
-			Groups: []string{"sharding"},
-			Unit:   "µs",
+			Title: "Flow Control",
+			Unit:  "µs",
 			Series: []SeriesConfig{
 				{
 					Legend: "fc_count",
+					Unit:   "short",
 					Expr:   "max by ()(rate(mongodb_ss_flowControl_isLaggedCount{service_name=~\"$service_name\"}[$interval]))",
 				},
 				{
@@ -1437,9 +1495,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Oplog GB/Hour - $service_name",
-			Groups: []string{"sharding"},
-			Unit:   "bytes",
+			Title: "Oplog GB/Hour - $service_name",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1450,9 +1507,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"valkey": {
 		{
-			Title:  "$service_name - Connected/Blocked Clients",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "$service_name - Connected/Blocked Clients",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Connected - {{service_name}}",
@@ -1465,9 +1521,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Client Buffers",
-			Groups: []string{"valkey"},
-			Unit:   "bytes",
+			Title: "$service_name - Client Buffers",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Input",
@@ -1480,9 +1535,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Total Commands/Sec",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "$service_name - Total Commands/Sec",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1491,9 +1545,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Read and Write Rate",
-			Groups: []string{"valkey"},
-			Unit:   "none",
+			Title: "$service_name - Read and Write Rate",
+			Unit:  "none",
 			Series: []SeriesConfig{
 				{
 					Legend: "Reads - {{service_name}}",
@@ -1506,9 +1559,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$ns_service_name - Command by Type",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "$ns_service_name - Command by Type",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{cmd}} - {{ service_name}}",
@@ -1517,9 +1569,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$ns_service_name - Total Time Spent by Command/Sec",
-			Groups: []string{"valkey"},
-			Unit:   "s",
+			Title: "$ns_service_name - Total Time Spent by Command/Sec",
+			Unit:  "s",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{cmd}} - {{ service_name}}",
@@ -1528,9 +1579,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$node_name - Total Commands/Sec",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "$node_name - Total Commands/Sec",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{node_name}}",
@@ -1539,9 +1589,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Read and Write Rate",
-			Groups: []string{"valkey"},
-			Unit:   "none",
+			Title: "$service_name - Read and Write Rate",
+			Unit:  "none",
 			Series: []SeriesConfig{
 				{
 					Legend: "Reads - $service_name",
@@ -1554,9 +1603,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$node_name - Commands by Type",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "$node_name - Commands by Type",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{cmd}} - {{service_name}}",
@@ -1565,9 +1613,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$node_name - Hits/Misses per Sec",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "$node_name - Hits/Misses per Sec",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "hits - {{ service_name}}",
@@ -1580,9 +1627,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "IO thread Operations",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "IO thread Operations",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "reads - {{service_name}}",
@@ -1595,9 +1641,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "IO Threads Active",
-			Groups: []string{"valkey"},
-			Unit:   "none",
+			Title: "IO Threads Active",
+			Unit:  "none",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1606,9 +1651,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Memory Usage",
-			Groups: []string{"valkey"},
-			Unit:   "percent",
+			Title: "Memory Usage",
+			Unit:  "percent",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1617,9 +1661,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Total Memory Usage",
-			Groups: []string{"valkey"},
-			Unit:   "bytes",
+			Title: "Total Memory Usage",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "used, {{ service_name}}",
@@ -1632,9 +1675,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Expired/Evicted Keys",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "Expired/Evicted Keys",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "expired, {{ service_name}}",
@@ -1647,9 +1689,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Expiring vs Not-Expiring Keys",
-			Groups: []string{"valkey"},
-			Unit:   "short",
+			Title: "Expiring vs Not-Expiring Keys",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "not expiring, {{ service_name}}",
@@ -1662,9 +1703,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Network Input",
-			Groups: []string{"valkey"},
-			Unit:   "bytes",
+			Title: "$service_name - Network Input",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1673,9 +1713,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Network Output",
-			Groups: []string{"valkey"},
-			Unit:   "bytes",
+			Title: "$service_name - Network Output",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1684,9 +1723,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Total Memory Usage",
-			Groups: []string{"valkey"},
-			Unit:   "bytes",
+			Title: "Total Memory Usage",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Used",
@@ -1699,9 +1737,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Cumulative Network IO",
-			Groups: []string{"valkey"},
-			Unit:   "bytes",
+			Title: "Cumulative Network IO",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "Input",
@@ -1714,9 +1751,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Base, Current, Last COW Size",
-			Groups: []string{"valkey"},
-			Unit:   "decbytes",
+			Title: "Base, Current, Last COW Size",
+			Unit:  "decbytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1733,9 +1769,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Slowlog Length",
-			Groups: []string{"valkey"},
-			Unit:   "none",
+			Title: "Slowlog Length",
+			Unit:  "none",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1744,9 +1779,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Slowlog",
-			Groups: []string{"valkey"},
-			Unit:   "none",
+			Title: "Slowlog",
+			Unit:  "none",
 			Series: []SeriesConfig{
 				{
 					Legend: "__auto",
@@ -1757,9 +1791,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"valkeycluster": {
 		{
-			Title:  "Slots Status",
-			Groups: []string{"valkeycluster"},
-			Unit:   "",
+			Title: "Slots Status",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "ok - {{service_name}}",
@@ -1776,9 +1809,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Cluster State",
-			Groups: []string{"valkeycluster"},
-			Unit:   "",
+			Title: "$service_name - Cluster State",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1787,9 +1819,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Cluster Messages",
-			Groups: []string{"valkeycluster"},
-			Unit:   "ops",
+			Title: "Cluster Messages",
+			Unit:  "ops",
 			Series: []SeriesConfig{
 				{
 					Legend: "Sent - {{service_name}}",
@@ -1802,9 +1833,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Cluster Connections",
-			Groups: []string{"valkeycluster"},
-			Unit:   "",
+			Title: "$service_name - Cluster Connections",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "__auto",
@@ -1813,9 +1843,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "$service_name - Known Nodes",
-			Groups: []string{"valkeycluster"},
-			Unit:   "",
+			Title: "$service_name - Known Nodes",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}",
@@ -1826,9 +1855,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"valkeyrepl": {
 		{
-			Title:  "$service_name - Replica vs Master Offsets",
-			Groups: []string{"valkeyrepl"},
-			Unit:   "bytes",
+			Title: "$service_name - Replica vs Master Offsets",
+			Unit:  "bytes",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}_{{slave_ip}}",
@@ -1837,9 +1865,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Replicas",
-			Groups: []string{"valkeyrepl"},
-			Unit:   "",
+			Title: "Replicas",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "__auto",
@@ -1848,9 +1875,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Replica Resync Info",
-			Groups: []string{"valkeyrepl"},
-			Unit:   "",
+			Title: "Replica Resync Info",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{service_name}}_full_resyncs",
@@ -1869,9 +1895,8 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"wiredtiger": {
 		{
-			Title:  "WiredTiger Transactions",
-			Groups: []string{"wiredtiger"},
-			Unit:   "short",
+			Title: "WiredTiger Transactions",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -1880,9 +1905,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Cache Activity",
-			Groups: []string{"wiredtiger"},
-			Unit:   "Bps",
+			Title: "WiredTiger Cache Activity",
+			Unit:  "Bps",
 			Series: []SeriesConfig{
 				{
 					Legend: "Read into",
@@ -1895,9 +1919,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Block Activity",
-			Groups: []string{"wiredtiger"},
-			Unit:   "Bps",
+			Title: "WiredTiger Block Activity",
+			Unit:  "Bps",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -1906,9 +1929,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Sessions",
-			Groups: []string{"wiredtiger"},
-			Unit:   "short",
+			Title: "WiredTiger Sessions",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "Cursors",
@@ -1921,9 +1943,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Concurrency Tickets Available",
-			Groups: []string{"wiredtiger"},
-			Unit:   "short",
+			Title: "WiredTiger Concurrency Tickets Available",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{txn_rw}}",
@@ -1932,9 +1953,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Queued Operations",
-			Groups: []string{"wiredtiger"},
-			Unit:   "short",
+			Title: "Queued Operations",
+			Unit:  "short",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -1943,9 +1963,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Checkpoint Time",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "WiredTiger Checkpoint Time",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "current",
@@ -1958,9 +1977,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Cache Eviction",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "WiredTiger Cache Eviction",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -1969,9 +1987,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Cache Capacity",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "WiredTiger Cache Capacity",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "Max",
@@ -1984,9 +2001,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Cache Pages",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "WiredTiger Cache Pages",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -1995,9 +2011,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "WiredTiger Log Records",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "WiredTiger Log Records",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{type}}",
@@ -2006,9 +2021,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Document Changes",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "Document Changes",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{state}}",
@@ -2033,9 +2047,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Scanned and Moved Objects",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "Scanned and Moved Objects",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "{{state}}",
@@ -2048,9 +2061,8 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
-			Title:  "Page Faults",
-			Groups: []string{"wiredtiger"},
-			Unit:   "",
+			Title: "Page Faults",
+			Unit:  "",
 			Series: []SeriesConfig{
 				{
 					Legend: "Faults",

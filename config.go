@@ -3,35 +3,30 @@ package main
 import (
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
 )
 
 // LumoConfig is the global application configuration derived from CLI flags
 type LumoConfig struct {
-	Endpoint        string
-	Service         string
-	Node            string
-	ClusterName     string
-	Database        string
-	ReplSet         string
-	Groups          map[string]struct{}
-	OutDir          string
-	Interval        string
-	Start           time.Time
-	End             time.Time
-	Token           string
-	DipperToken     string
-	DipperProjectID string
-	Hostname        string
-	SyncDir         string
-	Debug           bool
-	InsecureTLS     bool
+	Endpoint    string
+	Service     string
+	Node        string
+	ClusterName string
+	Database    string
+	ReplSet     string
+	Groups      map[string]struct{}
+	OutDir      string
+	Interval    string
+	Start       time.Time
+	End         time.Time
+	Token       string
+	Debug       bool
+	InsecureTLS bool
 }
 
 const (
@@ -40,13 +35,29 @@ const (
 	getGraphsCommand    = "get-graphs"
 	listGroupsCommand   = "list-groups"
 	listServicesCommand = "list-services"
-	dipperSyncCommand   = "dipper-sync"
 )
 
-// lastDurationRe is a regular expression to parse the last duration flag
-var lastDurationRe = regexp.MustCompile(`^([1-9]\d*)([mhd])$`)
+// durationRe matches a PromQL duration such as 30s, 5m, 1h30m or 7d, used by
+// -last and by -interval (the query step and range selectors like [$interval])
+var (
+	durationRe     = regexp.MustCompile(`^(\d+(ms|s|m|h|d|w|y))+$`)
+	durationPartRe = regexp.MustCompile(`(\d+)(ms|s|m|h|d|w|y)`)
+)
 
-func parseFlags() (string, LumoConfig) {
+// promUnits are the PromQL duration units; a year is always 365 days
+var promUnits = map[string]time.Duration{
+	"ms": time.Millisecond,
+	"s":  time.Second,
+	"m":  time.Minute,
+	"h":  time.Hour,
+	"d":  24 * time.Hour,
+	"w":  7 * 24 * time.Hour,
+	"y":  365 * 24 * time.Hour,
+}
+
+// loadConfig parses the command line, sets up logging and the HTTP client, and
+// resolves tokens and the time range into a LumoConfig.
+func loadConfig() (string, LumoConfig, error) {
 
 	if len(os.Args) < 2 {
 		printUsage()
@@ -59,25 +70,37 @@ func parseFlags() (string, LumoConfig) {
 
 	var startStr, endStr, lastStr, groupsStr string
 
-	getCmd, listCmd, listServicesCmd, dipperSyncCmd := setupFlagSets(&cfg, &startStr, &endStr, &lastStr, &groupsStr)
-
-	var activeCmd *flag.FlagSet
+	fs := flag.NewFlagSet(command, flag.ExitOnError)
 
 	switch command {
 	case getGraphsCommand:
-		activeCmd = getCmd
-	case listGroupsCommand:
-		activeCmd = listCmd
-	case listServicesCommand:
-		activeCmd = listServicesCmd
-	case dipperSyncCommand:
-		activeCmd = dipperSyncCmd
+		fs.StringVar(&cfg.Service, "service", "", "PMM Service name (required)")
+		fs.StringVar(&cfg.Node, "node", "", "PMM Node name (optional)")
+		fs.StringVar(&cfg.ClusterName, "cluster-name", "", "For cluster-based graphs (ie: PXC, Mongo, etc) (optional)")
+		fs.StringVar(&cfg.Database, "database", "", "Filter for PostgreSQL databases (optional)")
+		fs.StringVar(&cfg.ReplSet, "replset", "", "MongoDB replica set name (optional)")
+		fs.StringVar(&groupsStr, "groups", "", "Comma-separated list of graph groups render (required)")
+		fs.StringVar(&cfg.OutDir, "outdir", "", "Output directory for graphs (optional, defaults to service name)")
+		fs.StringVar(&cfg.Interval, "interval", "5m", "Interval duration for graphs (e.g., 5m, 1h)")
+		fs.StringVar(&startStr, "start", "", "Start time (YYYY-MM-DD HH:MM:SS, defaults to 24h before -end)")
+		fs.StringVar(&endStr, "end", "", "End time (YYYY-MM-DD HH:MM:SS, defaults to now)")
+		fs.StringVar(&lastStr, "last", "", "Relative lookback window (e.g., 30m, 12h, 7d); mutually exclusive with -start/-end")
+
+	case listGroupsCommand, listServicesCommand:
 	default:
 		printUsage()
 		os.Exit(1)
 	}
 
-	if err := activeCmd.Parse(os.Args[2:]); err != nil {
+	// Flags shared by both PMM commands
+	if command != listGroupsCommand {
+		fs.StringVar(&cfg.Endpoint, "endpoint", "", "PMM URL (required)")
+		fs.StringVar(&cfg.Token, "token", "", "PMM API token (can also use PMM_TOKEN env var)")
+		fs.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
+		fs.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
+	}
+
+	if err := fs.Parse(os.Args[2:]); err != nil {
 		fmt.Fprintf(os.Stderr, "error parsing flags: %v\n", err)
 		os.Exit(1)
 	}
@@ -86,157 +109,123 @@ func parseFlags() (string, LumoConfig) {
 
 	configureHTTPClient(cfg.InsecureTLS)
 
-	if command == getGraphsCommand || command == listServicesCommand {
-		cfg.Token = resolveToken(cfg.Token, "PMM_TOKEN")
+	var err error
+
+	// Both PMM commands need a token and an endpoint
+	if command != listGroupsCommand {
+		if cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN"); err != nil {
+			return command, cfg, err
+		}
+
+		if cfg.Endpoint == "" {
+			return command, cfg, fmt.Errorf("%w: -endpoint flag is required", ErrFlagRequired)
+		}
+
+		if cfg.Token == "" {
+			return command, cfg, fmt.Errorf("%w: -token flag is required", ErrFlagRequired)
+		}
 	}
 
 	if command == getGraphsCommand {
-		cfg.Start, cfg.End = resolveTimeRanges(startStr, endStr, lastStr)
+		if cfg.Start, cfg.End, err = resolveTimeRange(startStr, endStr, lastStr); err != nil {
+			return command, cfg, err
+		}
+
 		cfg.Groups = parseGroups(groupsStr)
 	}
 
-	if command == dipperSyncCommand {
-		cfg.DipperToken = resolveToken(cfg.DipperToken, "DIPPER_TOKEN")
-
-		// The sole positional argument is the directory of images to upload
-		cfg.SyncDir = activeCmd.Arg(0)
-	}
-
-	return command, cfg
-}
-
-func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string) (*flag.FlagSet, *flag.FlagSet, *flag.FlagSet, *flag.FlagSet) {
-
-	getGraphsCmd := flag.NewFlagSet(getGraphsCommand, flag.ExitOnError)
-	listGroupsCmd := flag.NewFlagSet(listGroupsCommand, flag.ExitOnError)
-	listServicesCmd := flag.NewFlagSet(listServicesCommand, flag.ExitOnError)
-	dipperSyncCmd := flag.NewFlagSet(dipperSyncCommand, flag.ExitOnError)
-
-	getGraphsCmd.StringVar(&cfg.Endpoint, "endpoint", "", "PMM URL (required)")
-	getGraphsCmd.StringVar(&cfg.Service, "service", "", "PMM Service name (required)")
-	getGraphsCmd.StringVar(&cfg.Node, "node", "", "PMM Node name (optional)")
-	getGraphsCmd.StringVar(&cfg.ClusterName, "cluster-name", "", "For cluster-based graphs (ie: PXC, Mongo, etc) (optional)")
-	getGraphsCmd.StringVar(&cfg.Database, "database", "", "Filter for PostgreSQL databases (optional)")
-	getGraphsCmd.StringVar(&cfg.ReplSet, "replset", "", "MongoDB replica set name (optional)")
-	getGraphsCmd.StringVar(groupsStr, "groups", "", "Comma-separated list of graph groups render (required)")
-	getGraphsCmd.StringVar(&cfg.OutDir, "outdir", "", "Output directory for graphs (optional, defaults to service name)")
-	getGraphsCmd.StringVar(&cfg.Interval, "interval", "5m", "Interval duration for graphs (e.g., 5m, 1h)")
-	getGraphsCmd.StringVar(startStr, "start", "", "Start time (YYYY-MM-DD HH:MM:SS, defaults to 24h ago)")
-	getGraphsCmd.StringVar(endStr, "end", "", "End time (YYYY-MM-DD HH:MM:SS, defaults to now)")
-	getGraphsCmd.StringVar(lastStr, "last", "", "Relative lookback window (e.g., 30m, 12h, 7d); mutually exclusive with -start/-end")
-	getGraphsCmd.StringVar(&cfg.Token, "token", "", "PMM API token (can also use PMM_TOKEN env var)")
-	getGraphsCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
-	getGraphsCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
-
-	listGroupsCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
-	listGroupsCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
-
-	listServicesCmd.StringVar(&cfg.Endpoint, "endpoint", "", "PMM endpoint URL (required)")
-	listServicesCmd.StringVar(&cfg.Token, "token", "", "Service account PMM API token (can also use PMM_TOKEN env var)")
-	listServicesCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
-	listServicesCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
-
-	dipperSyncCmd.StringVar(&cfg.DipperToken, "token", "", "Dipper API token (required, can also use DIPPER_TOKEN env var)")
-	dipperSyncCmd.StringVar(&cfg.DipperProjectID, "projectid", "", "Dipper project ID (required)")
-	dipperSyncCmd.StringVar(&cfg.Hostname, "hostname", "", "Hostname associated with the images (required)")
-
-	dipperSyncCmd.Usage = dipperSyncUsage(dipperSyncCmd)
-
-	return getGraphsCmd, listGroupsCmd, listServicesCmd, dipperSyncCmd
-}
-
-// dipperSyncUsage returns a usage function that documents the positional argument.
-func dipperSyncUsage(fs *flag.FlagSet) func() {
-
-	return func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s dipper-sync [flags] <image-directory>\n\n", os.Args[0])
-		fmt.Fprintf(os.Stderr, "Compresses the images in <image-directory> and uploads them to Dipper.\n\n")
-		fmt.Fprintf(os.Stderr, "Flags:\n")
-		fs.PrintDefaults()
-	}
+	return command, cfg, nil
 }
 
 // resolveToken returns the token from the -token flag, falling back to the
 // named environment variable. Providing both is an error.
-func resolveToken(cliToken, envVar string) string {
+func resolveToken(cliToken, envVar string) (string, error) {
 
 	envToken := os.Getenv(envVar)
 	if cliToken != "" && envToken != "" {
-		zap.S().Fatalf("error: both -token flag and %s environment variable are set. Please provide only one.", envVar)
+		return "", fmt.Errorf("%w: -token and %s", ErrConflictingToken, envVar)
 	}
 
 	if cliToken == "" {
-		return envToken
+		return envToken, nil
 	}
 
-	return cliToken
+	return cliToken, nil
 }
 
-func resolveTimeRanges(startStr, endStr, lastStr string) (time.Time, time.Time) {
+// resolveTimeRange returns the start and end of the graphs from -last, or from
+// -start/-end (default: the last 24 hours).
+func resolveTimeRange(startStr, endStr, lastStr string) (time.Time, time.Time, error) {
+
+	now := time.Now()
 
 	if lastStr != "" {
 		if startStr != "" || endStr != "" {
-			zap.S().Fatalf("%v", ErrConflictingTimeFlags)
+			return time.Time{}, time.Time{}, ErrConflictingTimeFlags
 		}
 
-		dur, err := parseLastDuration(lastStr)
+		dur, err := parseDuration(lastStr)
 		if err != nil {
-			zap.S().Fatalf("%v", err)
+			return time.Time{}, time.Time{}, fmt.Errorf("-last: %w (got %q)", err, lastStr)
 		}
 
-		end := time.Now()
-
-		return end.Add(-dur), end
+		return now.Add(-dur), now, nil
 	}
 
-	var start, end time.Time
+	end := now
 
 	var err error
 
-	if startStr == "" {
-		start = time.Now().Add(-24 * time.Hour)
-	} else {
-		start, err = time.ParseInLocation(timeFormat, startStr, time.Local)
-		if err != nil {
-			zap.S().Fatalf("error parsing -start time: %v", err)
+	if endStr != "" {
+		if end, err = time.ParseInLocation(timeFormat, endStr, time.Local); err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("%w: -end: %w", ErrInvalidTime, err)
 		}
 	}
 
-	if endStr == "" {
-		end = time.Now()
-	} else {
-		end, err = time.ParseInLocation(timeFormat, endStr, time.Local)
-		if err != nil {
-			zap.S().Fatalf("error parsing -end time: %v", err)
+	// Without -start, show the 24 hours before -end
+	start := end.Add(-24 * time.Hour)
+
+	if startStr != "" {
+		if start, err = time.ParseInLocation(timeFormat, startStr, time.Local); err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("%w: -start: %w", ErrInvalidTime, err)
 		}
 	}
 
-	return start, end
+	if !end.After(start) {
+		return time.Time{}, time.Time{}, ErrInvalidTimeRange
+	}
+
+	return start, end, nil
 }
 
-// parseLastDuration parses a relative duration like "30m", "12h", or "7d".
-func parseLastDuration(s string) (time.Duration, error) {
+// parseDuration converts a PromQL duration such as 1h30m into a time.Duration.
+// time.ParseDuration can't be used because it lacks the d, w and y units.
+func parseDuration(s string) (time.Duration, error) {
 
-	matches := lastDurationRe.FindStringSubmatch(s)
-	if matches == nil {
-		return 0, ErrInvalidLastDuration
+	if !durationRe.MatchString(s) {
+		return 0, ErrInvalidDuration
 	}
 
-	n, err := strconv.Atoi(matches[1])
-	if err != nil {
-		return 0, fmt.Errorf("%w: %w", ErrInvalidLastDuration, err)
+	var total time.Duration
+
+	for _, m := range durationPartRe.FindAllStringSubmatch(s, -1) {
+
+		n, err := strconv.ParseInt(m[1], 10, 64)
+		unit := promUnits[m[2]]
+
+		// Reject values too large to fit, instead of letting them wrap around
+		if err != nil || time.Duration(n) > math.MaxInt64/unit || total+time.Duration(n)*unit < total {
+			return 0, ErrInvalidDuration
+		}
+
+		total += time.Duration(n) * unit
 	}
 
-	switch matches[2] {
-	case "m":
-		return time.Duration(n) * time.Minute, nil
-	case "h":
-		return time.Duration(n) * time.Hour, nil
-	case "d":
-		return time.Duration(n) * 24 * time.Hour, nil
-	default:
-		return 0, ErrInvalidLastDuration
+	if total == 0 {
+		return 0, ErrInvalidDuration
 	}
+
+	return total, nil
 }
 
 // parseGroups splits the comma-separated -groups flag into a set, trimming
@@ -263,7 +252,6 @@ func printUsage() {
 	fmt.Fprintf(os.Stderr, "Commands:\n")
 	fmt.Fprintf(os.Stderr, "  get-graphs\t\tGenerates charts by querying a PMM endpoint.\n")
 	fmt.Fprintf(os.Stderr, "  list-groups\t\tLists all available graph groups.\n")
-	fmt.Fprintf(os.Stderr, "  list-services\t\tLists all available services from the PMM inventory API.\n")
-	fmt.Fprintf(os.Stderr, "  dipper-sync\t\tCompresses a directory of images and uploads them to Dipper.\n\n")
+	fmt.Fprintf(os.Stderr, "  list-services\t\tLists all available services from the PMM inventory API.\n\n")
 	fmt.Fprintf(os.Stderr, "Run '%s <command> -h' to see flags for a specific command.\n", os.Args[0])
 }
