@@ -30,8 +30,6 @@ func main() {
 		executeListServices(&cfg)
 	case getGraphsCommand:
 		executeGetGraphs(&cfg)
-	case dipperSyncCommand:
-		executeDipperSync(&cfg)
 	}
 }
 
@@ -77,7 +75,7 @@ func executeGetGraphs(cfg *LumoConfig) {
 		failed += renderGraphGroup(cfg, graphGroup, written)
 	}
 
-	// Exit non-zero so scripts (ie: a following dipper-sync) don't treat this as success
+	// Exit non-zero so scripts don't treat this as success
 	if failed > 0 || len(written) == 0 {
 		zap.S().Fatalf("%v: %d failed, %d saved", ErrGraphsFailed, failed, len(written))
 	}

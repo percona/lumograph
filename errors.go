@@ -19,19 +19,6 @@ var (
 	ErrIntervalTooLong      = errors.New("-interval must be shorter than the time range")
 	ErrConflictingToken     = errors.New("provide the token by flag or environment variable, not both")
 	ErrInvalidLastDuration  = errors.New("invalid -last duration: expected a positive value with unit m, h, or d (e.g., 30m, 12h, 7d)")
-
-	ErrInvalidDipperToken     = errors.New("invalid dipper token: must be 'dipper_' followed by 41 alphanumeric characters")
-	ErrInvalidDipperProjectID = errors.New("invalid dipper project ID: must start with CS, RITM, or PS")
-	ErrSyncDirRequired        = errors.New("missing required positional argument: image directory")
-	ErrNotADirectory          = errors.New("path is not a directory")
-)
-
-// Dipper Sync Errors
-var (
-	ErrReadingDir   = errors.New("error reading directory")
-	ErrNoImages     = errors.New("no image files found in directory")
-	ErrArchive      = errors.New("error creating archive")
-	ErrUploadFailed = errors.New("upload failed")
 )
 
 // API & Networking Errors
@@ -39,7 +26,6 @@ var (
 	ErrCreateRequest        = errors.New("creating request")
 	ErrExecRequest          = errors.New("executing request")
 	ErrUnexpectedHTTPStatus = errors.New("unexpected HTTP status")
-	ErrReadResponse         = errors.New("reading response")
 	ErrAPIStatus            = errors.New("API status")
 	ErrFetchServices        = errors.New("error fetching services")
 )
@@ -66,7 +52,6 @@ var (
 var (
 	ErrSourceNotFound = errors.New("source path not found")
 	ErrNoYamlFiles    = errors.New("no valid yaml source files found")
-	ErrReadingFile    = errors.New("error reading file")
 	ErrParsingYaml    = errors.New("error parsing YAML")
 	ErrSubdirParse    = errors.New("error parsing subdir from name")
 	ErrFetchingURL    = errors.New("error fetching URL")

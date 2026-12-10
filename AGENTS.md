@@ -2,8 +2,7 @@
 
 Lumograph is a Go command-line tool that fetches time-series data from a Percona
 Monitoring and Management (PMM) / VictoriaMetrics endpoint and renders it into
-high-quality PNG charts. It can also list available services and graph groups,
-and package/upload rendered charts to Dipper.
+high-quality PNG charts. It can also list available services and graph groups.
 
 ## Tech Stack
 
@@ -29,7 +28,6 @@ Single `main` package split across focused files (not a monolith):
 - `graph_render.go` — coordinates fetching + plotting into a PNG.
 - `graph_plot.go` — plot primitives (palette, grids, tickers, series parsing).
 - `graph_legend.go` — value formatting and the legend table.
-- `dipper.go` — `dipper-sync`: tar.gz the PNGs and upload them to Dipper.
 - `utils.go` — value formatting, snake_case, PromQL variable interpolation, config validation.
 - `types.go` — `VMResponse`, `GraphConfig`, `SeriesConfig`, `TableRow`.
 - `rebuild-config.go` — `//go:build ignore` generator (run via `go generate`).
@@ -46,17 +44,11 @@ Run `lumograph <command> -h` for the full flag list.
 - **`list-groups`** — prints available graph groups to stdout.
 - **`list-services`** — lists PMM services (grouped by type, sorted) to stdout.
   Flags: `-endpoint`, `-token`, `-debug`, `-insecure-tls`.
-- **`dipper-sync`** — compresses a directory of PNGs into a `.tar.gz` and uploads it
-  to Dipper via multipart POST (`X-Dipper-Auth` header, `project_id` + `hostname`
-  fields). Flags: `-token`, `-projectid`, `-hostname` (all required) and a single
-  positional argument: the image directory.
 
 ### Tokens & environment variables
 
-`-token` may be supplied via environment variable instead of the flag; providing
-both is an error:
-- `get-graphs` / `list-services`: `PMM_TOKEN`
-- `dipper-sync`: `DIPPER_TOKEN`
+`-token` may be supplied via the `PMM_TOKEN` environment variable instead of the
+flag (`get-graphs` / `list-services`); providing both is an error.
 
 ## Graph configuration & code generation
 

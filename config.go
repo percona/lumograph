@@ -13,24 +13,20 @@ import (
 
 // LumoConfig is the global application configuration derived from CLI flags
 type LumoConfig struct {
-	Endpoint        string
-	Service         string
-	Node            string
-	ClusterName     string
-	Database        string
-	ReplSet         string
-	Groups          map[string]struct{}
-	OutDir          string
-	Interval        string
-	Start           time.Time
-	End             time.Time
-	Token           string
-	DipperToken     string
-	DipperProjectID string
-	Hostname        string
-	SyncDir         string
-	Debug           bool
-	InsecureTLS     bool
+	Endpoint    string
+	Service     string
+	Node        string
+	ClusterName string
+	Database    string
+	ReplSet     string
+	Groups      map[string]struct{}
+	OutDir      string
+	Interval    string
+	Start       time.Time
+	End         time.Time
+	Token       string
+	Debug       bool
+	InsecureTLS bool
 }
 
 const (
@@ -39,7 +35,6 @@ const (
 	getGraphsCommand    = "get-graphs"
 	listGroupsCommand   = "list-groups"
 	listServicesCommand = "list-services"
-	dipperSyncCommand   = "dipper-sync"
 )
 
 // lastDurationRe is a regular expression to parse the last duration flag
@@ -76,7 +71,7 @@ func parseFlags() (string, LumoConfig, error) {
 
 	var startStr, endStr, lastStr, groupsStr string
 
-	getCmd, listCmd, listServicesCmd, dipperSyncCmd := setupFlagSets(&cfg, &startStr, &endStr, &lastStr, &groupsStr)
+	getCmd, listCmd, listServicesCmd := setupFlagSets(&cfg, &startStr, &endStr, &lastStr, &groupsStr)
 
 	var activeCmd *flag.FlagSet
 
@@ -87,8 +82,6 @@ func parseFlags() (string, LumoConfig, error) {
 		activeCmd = listCmd
 	case listServicesCommand:
 		activeCmd = listServicesCmd
-	case dipperSyncCommand:
-		activeCmd = dipperSyncCmd
 	default:
 		printUsage()
 		os.Exit(1)
@@ -119,22 +112,16 @@ func parseFlags() (string, LumoConfig, error) {
 
 	case listServicesCommand:
 		cfg.Token, err = resolveToken(cfg.Token, "PMM_TOKEN")
-	case dipperSyncCommand:
-		cfg.DipperToken, err = resolveToken(cfg.DipperToken, "DIPPER_TOKEN")
-
-		// The sole positional argument is the directory of images to upload
-		cfg.SyncDir = activeCmd.Arg(0)
 	}
 
 	return command, cfg, err
 }
 
-func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string) (*flag.FlagSet, *flag.FlagSet, *flag.FlagSet, *flag.FlagSet) {
+func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string) (*flag.FlagSet, *flag.FlagSet, *flag.FlagSet) {
 
 	getGraphsCmd := flag.NewFlagSet(getGraphsCommand, flag.ExitOnError)
 	listGroupsCmd := flag.NewFlagSet(listGroupsCommand, flag.ExitOnError)
 	listServicesCmd := flag.NewFlagSet(listServicesCommand, flag.ExitOnError)
-	dipperSyncCmd := flag.NewFlagSet(dipperSyncCommand, flag.ExitOnError)
 
 	getGraphsCmd.StringVar(&cfg.Endpoint, "endpoint", "", "PMM URL (required)")
 	getGraphsCmd.StringVar(&cfg.Service, "service", "", "PMM Service name (required)")
@@ -160,24 +147,7 @@ func setupFlagSets(cfg *LumoConfig, startStr, endStr, lastStr, groupsStr *string
 	listServicesCmd.BoolVar(&cfg.Debug, "debug", false, "Print detailed HTTP request and response information")
 	listServicesCmd.BoolVar(&cfg.InsecureTLS, "insecure-tls", false, "Disable TLS certificate verification (for self-signed certs)")
 
-	dipperSyncCmd.StringVar(&cfg.DipperToken, "token", "", "Dipper API token (required, can also use DIPPER_TOKEN env var)")
-	dipperSyncCmd.StringVar(&cfg.DipperProjectID, "projectid", "", "Dipper project ID (required)")
-	dipperSyncCmd.StringVar(&cfg.Hostname, "hostname", "", "Hostname associated with the images (required)")
-
-	dipperSyncCmd.Usage = dipperSyncUsage(dipperSyncCmd)
-
-	return getGraphsCmd, listGroupsCmd, listServicesCmd, dipperSyncCmd
-}
-
-// dipperSyncUsage returns a usage function that documents the positional argument.
-func dipperSyncUsage(fs *flag.FlagSet) func() {
-
-	return func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s dipper-sync [flags] <image-directory>\n\n", os.Args[0])
-		fmt.Fprintf(os.Stderr, "Compresses the images in <image-directory> and uploads them to Dipper.\n\n")
-		fmt.Fprintf(os.Stderr, "Flags:\n")
-		fs.PrintDefaults()
-	}
+	return getGraphsCmd, listGroupsCmd, listServicesCmd
 }
 
 // resolveToken returns the token from the -token flag, falling back to the
@@ -315,7 +285,6 @@ func printUsage() {
 	fmt.Fprintf(os.Stderr, "Commands:\n")
 	fmt.Fprintf(os.Stderr, "  get-graphs\t\tGenerates charts by querying a PMM endpoint.\n")
 	fmt.Fprintf(os.Stderr, "  list-groups\t\tLists all available graph groups.\n")
-	fmt.Fprintf(os.Stderr, "  list-services\t\tLists all available services from the PMM inventory API.\n")
-	fmt.Fprintf(os.Stderr, "  dipper-sync\t\tCompresses a directory of images and uploads them to Dipper.\n\n")
+	fmt.Fprintf(os.Stderr, "  list-services\t\tLists all available services from the PMM inventory API.\n\n")
 	fmt.Fprintf(os.Stderr, "Run '%s <command> -h' to see flags for a specific command.\n", os.Args[0])
 }
