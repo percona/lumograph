@@ -40,10 +40,10 @@ jobs:
         run: |
           mkdir -p dist
           echo "Building Linux (amd64)..."
-          GOOS=linux GOARCH=amd64 go build -ldflags="-X 'main.Version=${GITHUB_REF_NAME}'" -o dist/lumograph-linux-amd64 .
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X 'main.Version=${GITHUB_REF_NAME}'" -o dist/lumograph-linux-amd64 .
 
           echo "Building macOS (arm64/Apple Silicon)..."
-          GOOS=darwin GOARCH=arm64 go build -ldflags="-X 'main.Version=${GITHUB_REF_NAME}'" -o dist/lumograph-darwin-arm64 .
+          GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w -X 'main.Version=${GITHUB_REF_NAME}'" -o dist/lumograph-darwin-arm64 .
 
       - name: Generate Changelog
         id: changelog
