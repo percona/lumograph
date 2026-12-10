@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"go.uber.org/zap"
 	"gonum.org/v1/plot"
@@ -21,19 +22,30 @@ import (
 // legendVarRe matches a {{label}} placeholder in a legend
 var legendVarRe = regexp.MustCompile(`\{\{\s*\w+\s*\}\}`)
 
-// fetchAllSeries queries every series concurrently. Failed queries are logged
-// and left nil, so the result lines up with the series slice.
-func fetchAllSeries(lumoConfig *LumoConfig, series []SeriesConfig) []*VMResponse {
+// fetchAllSeries queries every series concurrently. Failed and empty queries
+// are logged and left nil, so the result lines up with the series slice. It
+// also returns how many queries failed.
+func fetchAllSeries(lumoConfig *LumoConfig, series []SeriesConfig) ([]*VMResponse, int) {
 
 	responses := make([]*VMResponse, len(series))
 
-	var wg sync.WaitGroup
+	var (
+		wg     sync.WaitGroup
+		failed atomic.Int32
+	)
 
 	for i, s := range series {
 		wg.Go(func() {
 			vmResp, err := fetchSeries(lumoConfig, s.Expr)
 			if err != nil {
 				zap.S().Errorf("error: query failed for %s: %v", s.Legend, err)
+				failed.Add(1)
+
+				return
+			}
+
+			if len(vmResp.Data.Result) == 0 {
+				zap.S().Warnf("warning: no data returned for %s", s.Legend)
 				return
 			}
 
@@ -43,7 +55,7 @@ func fetchAllSeries(lumoConfig *LumoConfig, series []SeriesConfig) []*VMResponse
 
 	wg.Wait()
 
-	return responses
+	return responses, int(failed.Load())
 }
 
 // generateGraph is responsible for creating the plot, adding the grid, and drawing the legend table
@@ -72,19 +84,21 @@ func generateGraph(lumoConfig *LumoConfig, cfg *GraphConfig, output string) erro
 	// Initialize the global maximum Y value for the plot
 	globalMaxY := -math.MaxFloat64
 
+	responses, failed := fetchAllSeries(lumoConfig, cfg.Series)
+
+	// A server or query error is a failure, not an empty graph
+	if failed == len(cfg.Series) {
+		return fmt.Errorf("%w (%d queries)", ErrQueryFailed, failed)
+	}
+
 	colorIdx := 0
 
-	for i, vmResp := range fetchAllSeries(lumoConfig, cfg.Series) {
+	for i, vmResp := range responses {
 
 		s := cfg.Series[i]
 
 		if vmResp == nil {
-			continue // query failed; already logged
-		}
-
-		if len(vmResp.Data.Result) == 0 {
-			zap.S().Warnf("warning: no data returned for %s", s.Legend)
-			continue
+			continue // query failed or returned nothing; already logged
 		}
 
 		// Iterate over the results from the VMResponse

@@ -2,9 +2,11 @@ dashboards:
   - name: PostgreSQL_Instance_Summary
     groups:
       - pgsql
+    # Commented-out graphs are not in this dashboard in PMM v3.8.1 and have never
+    # been generated; find where they moved upstream before re-enabling them.
     graphs:
-      - PostgreSQL Connections
-      - Active Connections
+      # - PostgreSQL Connections
+      # - Active Connections
       - Tuples
       - Read Tuple Activity
       - Tuples Changes by Queries
@@ -16,8 +18,8 @@ dashboards:
       - Temp Files Utilization
       - Conflicts/Deadlocks
       - Number of Locks
-      - Operations with Blocks
-      - Buffers
-      - Canceled Queries
-      - Cache Hit Ratio
-      - Checkpoint stats
+      # - Operations with Blocks
+      # - Buffers
+      # - Canceled Queries
+      # - Cache Hit Ratio
+      # - Checkpoint stats

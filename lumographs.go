@@ -327,6 +327,29 @@ var LumoGraphs = map[string][]GraphConfig{
 			},
 		},
 		{
+			Title:  "InnoDB Flushing by Type",
+			Groups: []string{"innodb"},
+			Unit:   "ops",
+			Series: []SeriesConfig{
+				{
+					Legend: "Adaptive Flushing",
+					Expr:   "avg by (service_name) ((rate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_adaptive_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_adaptive_total_pages{service_name=~\"$service_name\"}[5m])))",
+				},
+				{
+					Legend: "LRU Flushing",
+					Expr:   "avg by (service_name) ((rate(mysql_info_schema_innodb_metrics_buffer_buffer_LRU_batch_flush_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_LRU_batch_flush_total_pages{service_name=~\"$service_name\"}[5m]))) ",
+				},
+				{
+					Legend: "Background Flushing",
+					Expr:   "(rate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_background_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_background_total_pages{service_name=~\"$service_name\"}[5m])) ",
+				},
+				{
+					Legend: "Sync Flushing",
+					Expr:   "avg by (service_name) ((rate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_sync_total_pages{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_buffer_buffer_flush_sync_total_pages{service_name=~\"$service_name\"}[5m])))",
+				},
+			},
+		},
+		{
 			Title:  "InnoDB Log File Usage Hourly",
 			Groups: []string{"innodb"},
 			Unit:   "bytes",
@@ -357,6 +380,17 @@ var LumoGraphs = map[string][]GraphConfig{
 				{
 					Legend: "Lock Wait Timeouts",
 					Expr:   "avg by (service_name) (rate(mysql_info_schema_innodb_metrics_lock_lock_timeouts_total{service_name=~\"$service_name\"}[$interval]) or irate(mysql_info_schema_innodb_metrics_lock_lock_timeouts_total{service_name=~\"$service_name\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title:  "InnoDB Row Lock Wait Time",
+			Groups: []string{"innodb"},
+			Unit:   "ms",
+			Series: []SeriesConfig{
+				{
+					Legend: "Avg Row Lock Wait Time",
+					Expr:   "avg by (service_name) (rate(mysql_global_status_innodb_row_lock_time{service_name=~\"$service_name\"}[$interval])/rate(mysql_global_status_innodb_row_lock_waits{service_name=~\"$service_name\"}[$interval]) or irate(mysql_global_status_innodb_row_lock_time{service_name=~\"$service_name\"}[5m])/irate(mysql_global_status_innodb_row_lock_waits{service_name=~\"$service_name\"}[5m]))",
 				},
 			},
 		},

@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run rebuild-config.go resources/graphs
+//go:generate go run rebuild-config.go types.go resources/graphs
 
 import (
 	"fmt"
@@ -76,7 +76,11 @@ func executeGetGraphs(cfg *LumoConfig) {
 	}
 
 	// Exit non-zero so scripts don't treat this as success
-	if failed > 0 || len(written) == 0 {
+	if failed > 0 {
 		zap.S().Fatalf("%v: %d failed, %d saved", ErrGraphsFailed, failed, len(written))
+	}
+
+	if len(written) == 0 {
+		zap.S().Fatal(ErrNoGraphsSaved)
 	}
 }

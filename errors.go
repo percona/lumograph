@@ -44,6 +44,8 @@ var (
 	ErrSavePlot           = errors.New("saving plot")
 	ErrNoData             = errors.New("no data returned for any series")
 	ErrGraphsFailed       = errors.New("graph(s) failed")
+	ErrNoGraphsSaved      = errors.New("no graphs were saved: every graph returned no data")
+	ErrQueryFailed        = errors.New("every query for this graph failed")
 	ErrInvalidValueLength = errors.New("invalid value length")
 	ErrInvalidValueType   = errors.New("invalid value type")
 )

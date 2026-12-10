@@ -43,11 +43,14 @@ func prepareGetGraphs(cfg *LumoConfig) error {
 		return fmt.Errorf("%w: %w", ErrServiceNotFound, err)
 	}
 
-	if service.NodeName == "" {
-		return fmt.Errorf("%w: service '%s' has no node name. Use the -node flag to supply the correct node name for this service", ErrNodeNameEmpty, cfg.Service)
+	// -node overrides the node name PMM reports for the service
+	if cfg.Node == "" {
+		cfg.Node = service.NodeName
 	}
 
-	cfg.Node = service.NodeName
+	if cfg.Node == "" {
+		return fmt.Errorf("%w: service '%s' has no node name. Use the -node flag to supply the correct node name for this service", ErrNodeNameEmpty, cfg.Service)
+	}
 
 	if cfg.ClusterName == "" {
 		cfg.ClusterName = service.ClusterName
@@ -178,7 +181,7 @@ func validateGetGraphsFlags(cfg *LumoConfig) error {
 	}
 
 	if timeRange := cfg.End.Sub(cfg.Start); interval >= timeRange {
-		return fmt.Errorf("%w: %s is not shorter than %s", ErrIntervalTooLong, cfg.Interval, timeRange)
+		return fmt.Errorf("%w: %s is not shorter than %s (-interval defaults to 5m)", ErrIntervalTooLong, cfg.Interval, timeRange)
 	}
 
 	return nil
