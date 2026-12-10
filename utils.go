@@ -108,6 +108,9 @@ func substituteVariables(s string, cfg *LumoConfig) string {
 		s = strings.ReplaceAll(s, "$rs_nm", cfg.ReplSet)
 	}
 
+	// Replication Lag: every secondary of the replica set chosen by -replset
+	s = strings.ReplaceAll(s, "$secondary", ".*")
+
 	// For PGSQL group; cfg is shared by concurrent fetches, so don't modify it
 	database := cfg.Database
 	if database == "" {

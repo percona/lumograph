@@ -49,7 +49,7 @@ This is the primary functionality of Lumograph. It fetches the data from the rem
 - `-node` : Must supply the node name if not automatically detected.
 - `-outdir` : Output directory for graphs. Defaults to service name.
 - `-replset` : MongoDB replica set name
-- `-start` : Absolute start time (`YYYY-MM-DD HH:MM:SS`). Defaults to 24 hours ago.
+- `-start` : Absolute start time (`YYYY-MM-DD HH:MM:SS`). Defaults to 24 hours before `-end`.
 
 
 **Example:**

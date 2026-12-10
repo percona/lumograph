@@ -909,6 +909,30 @@ var LumoGraphs = map[string][]GraphConfig{
 	},
 	"pgsql": {
 		{
+			Title: "Connections",
+			Unit:  "short",
+			Series: []SeriesConfig{
+				{
+					Legend: "{{state}}",
+					Expr:   "avg by (service_name,state) (sum(max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[$interval]) or max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[1m])) by (state))",
+				},
+				{
+					Legend: "Total",
+					Expr:   "sum(max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[$interval]) or max_over_time(pg_stat_activity_count{service_name=~\"$service_name\",datname=~\"$database\"}[1m]))",
+				},
+			},
+		},
+		{
+			Title: "QPS",
+			Unit:  "short",
+			Series: []SeriesConfig{
+				{
+					Legend: "{{datname}}",
+					Expr:   "topk(5, avg by (datname) (rate(pg_stat_database_xact_commit{service_name=~\"$service_name\", datname!~\"template1|template0\"}[$interval])))",
+				},
+			},
+		},
+		{
 			Title: "Number of Locks",
 			Unit:  "short",
 			Series: []SeriesConfig{
@@ -1065,6 +1089,96 @@ var LumoGraphs = map[string][]GraphConfig{
 				{
 					Legend: "{{mode}} - {{datname}}",
 					Expr:   "avg by (service_name,datname,mode) (max_over_time(pg_locks_count{datname=~\"$database\",service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}[$interval]) or max_over_time(pg_locks_count{datname=~\"$database\",service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Operations with Blocks",
+			Unit:  "rps",
+			Series: []SeriesConfig{
+				{
+					Legend: "Read {{datname}}",
+					Expr:   "avg by (service_name,datname) (rate(pg_stat_database_blk_read_time{service_name=~\"$service_name\",datname!~\"template.*\",datname=~\"$database\"}[$interval]) or irate(pg_stat_database_blk_read_time{service_name=~\"$service_name\",datname=~\"$database\",datname!~\"template.*\"}[5m]))",
+				},
+				{
+					Legend: "Write {{datname}}",
+					Expr:   "avg by (service_name,datname) (rate(pg_stat_database_blk_write_time{service_name=~\"$service_name\",datname!~\"template.*\",datname=~\"$database\"}[$interval]) or irate(pg_stat_database_blk_write_time{service_name=~\"$service_name\",datname=~\"$database\",datname!~\"template.*\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Buffers",
+			Unit:  "short",
+			Series: []SeriesConfig{
+				{
+					Legend: "Allocated",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_alloc{service_name=~\"$service_name\"}[$interval]) or  irate(pg_stat_bgwriter_buffers_alloc{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Fsync calls by a backend",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_backend_fsync{service_name=~\"$service_name\"}[$interval]) or irate(pg_stat_bgwriter_buffers_backend_fsync{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Written directly by a backend",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_backend{service_name=~\"$service_name\"}[$interval]) or irate(pg_stat_bgwriter_buffers_backend{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Written by the background writer",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_clean{service_name=~\"$service_name\"}[$interval]) or  irate(pg_stat_bgwriter_buffers_clean{service_name=~\"$service_name\"}[5m]))",
+				},
+				{
+					Legend: "Written during checkpoints",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_buffers_checkpoint{service_name=~\"$service_name\"}[5m]) or irate(pg_stat_bgwriter_buffers_checkpoint{service_name=~\"$service_name\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Canceled Queries",
+			Unit:  "ops",
+			Series: []SeriesConfig{
+				{
+					Legend: "Pinned buffers",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_bufferpin{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_bufferpin{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Deadlocks",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_deadlock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_deadlock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Lock timeouts",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_lock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_lock{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Old snapshots",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_snapshot{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_snapshot{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Dropped tablespaces ",
+					Expr:   "sum by (service_name) (rate(pg_stat_database_conflicts_confl_tablespace{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[$interval])) or sum by (service_name) (irate(pg_stat_database_conflicts_confl_tablespace{service_name=~\"$service_name\",datname!~\"template(0|1)\"}[5m]))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Cache Hit Ratio",
+			Unit:  "percentunit",
+			Series: []SeriesConfig{
+				{
+					Legend: "Cache hit rate {{datname}}",
+					Expr:   "sum by (service_name,datname) (pg_stat_database_blks_hit{service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}) / (sum by (service_name,datname) (pg_stat_database_blks_hit{service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}) +  sum by (service_name,datname) (pg_stat_database_blks_read{service_name=~\"$service_name\",datname!~\"template.*\",datid!=\"0\"}))",
+				},
+			},
+		},
+		{
+			Title: "$service_name - Checkpoint stats",
+			Unit:  "ops",
+			Series: []SeriesConfig{
+				{
+					Legend: "Files Synchronization to disk",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_checkpoint_sync_time{service_name=~'$service_name',datname!~\"template(0|1)\"}[$interval]) or irate(pg_stat_bgwriter_checkpoint_sync_time{service_name=~'$service_name', datname!~\"template(0|1)\"}[5m]))",
+				},
+				{
+					Legend: "Written Files to disk",
+					Expr:   "avg by (service_name) (rate(pg_stat_bgwriter_checkpoint_write_time{service_name=~'$service_name', datname!~\"template(0|1)\"}[$interval]) or irate(pg_stat_bgwriter_checkpoint_write_time{service_name=~'$service_name', datname!~\"template(0|1)\"}[5m]))",
 				},
 			},
 		},

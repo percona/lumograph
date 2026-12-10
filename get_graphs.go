@@ -95,11 +95,12 @@ func renderGraphOnce(cfg *LumoConfig, graphConfig *GraphConfig, written map[stri
 		}
 	}
 
-	if nameBase == "" {
-		nameBase = "untitled_graph"
+	fileName := toSnakeCase(nameBase)
+	if fileName == "" {
+		return fmt.Errorf("%w: %q", ErrNoFileName, graphConfig.Title)
 	}
 
-	base := filepath.Join(cfg.OutDir, toSnakeCase(nameBase))
+	base := filepath.Join(cfg.OutDir, fileName)
 	outputFile := base + ".png"
 
 	graphConfig.Title = substituteVariables(graphConfig.Title, cfg)

@@ -172,7 +172,7 @@ func (t UnitYTicker) Ticks(minVal, maxVal float64) []plot.Tick {
 			continue // Skip minor ticks
 		}
 
-		ticks[i].Label = t.formatTick(ticks[i].Value, maxVal)
+		ticks[i].Label = t.formatTick(ticks[i].Value)
 	}
 
 	return ticks
@@ -201,7 +201,7 @@ func byteTicks(minVal, maxVal, base float64) []plot.Tick {
 }
 
 // formatTick formats a Y-axis tick in the same unit as the legend table (formatValue)
-func (t UnitYTicker) formatTick(val, maxVal float64) string {
+func (t UnitYTicker) formatTick(val float64) string {
 
 	switch t.Unit {
 	case percent_str:
@@ -219,10 +219,8 @@ func (t UnitYTicker) formatTick(val, maxVal float64) string {
 		labelStr = fmt.Sprintf("%.1fM", val/1000000)
 	case absVal >= 1000:
 		labelStr = fmt.Sprintf("%.1fK", val/1000)
-	case absVal <= 1 && maxVal <= 1:
-		labelStr = fmt.Sprintf("%.4g", val)
 	default:
-		labelStr = fmt.Sprintf("%.0f", val)
+		labelStr = fmt.Sprintf("%.4g", val) // fractional ticks (ie: 0.4, 1.5) keep their decimals
 	}
 
 	if t.Unit == ops_str {

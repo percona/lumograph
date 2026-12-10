@@ -68,11 +68,6 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 
 	responses, failed := fetchAllSeries(cfg, graph.Series)
 
-	// A server or query error is a failure, not an empty graph
-	if failed == len(graph.Series) {
-		return fmt.Errorf("%w (%d queries)", ErrQueryFailed, failed)
-	}
-
 	colorIdx := 0
 
 	for i, vmResp := range responses {
@@ -127,8 +122,13 @@ func fetchAndWriteGraph(cfg *LumoConfig, graph *GraphConfig, output string) erro
 		}
 	}
 
-	// Don't write an empty chart
+	// Don't write an empty chart. If any query failed, the server error is a
+	// failure, not an empty graph.
 	if len(tableRows) == 0 {
+		if failed > 0 {
+			return fmt.Errorf("%w (%d of %d queries)", ErrQueryFailed, failed, len(graph.Series))
+		}
+
 		return ErrNoData
 	}
 

@@ -17,19 +17,22 @@ high-quality PNG charts. It can also list available services and graph groups.
 
 Single `main` package split across focused files (not a monolith):
 
-- `main.go` — entry point; dispatches to a subcommand's `execute*` function.
-- `config.go` — `LumoConfig`, flag sets, flag/env/positional parsing, token & time resolution.
+- `main.go` — entry point and the three `execute*` commands; `executeGetGraphs` loops over
+  the groups' graphs, counts failures and sets the exit code.
+- `config.go` — `LumoConfig`, `loadConfig` (one flag set per command), token (flag/env),
+  time range and duration parsing.
 - `errors.go` — all sentinel (static) errors, grouped by concern.
 - `logger.go` — `zap` logger setup (debug toggles level/caller/stacktrace).
 - `httpclient.go` — shared `httpClient` (`-insecure-tls` disables TLS verification) and
   `pmmRequest`, the one helper for PMM API calls (timeout, bearer token, redacted debug dumps).
-- `services.go` — PMM inventory API (list services, look up a service by name).
-- `get_graphs.go` — `get-graphs` orchestration, flag validation, embedded fonts, output paths.
-- `graph_fetch.go` — builds and executes the VictoriaMetrics `query_range` request.
-- `graph_render.go` — coordinates fetching + plotting into a PNG.
-- `graph_plot.go` — plot primitives (palette, grids, tickers, series parsing).
-- `graph_legend.go` — value formatting and the legend table.
-- `utils.go` — value formatting, snake_case, PromQL variable interpolation, config validation.
+- `services.go` — `PMMService` and `fetchServices` (PMM inventory API).
+- `get_graphs.go` — `get-graphs` setup: service lookup, flag validation, embedded fonts,
+  and `renderGraphOnce` (output file name, de-duplication).
+- `graph_fetch.go` — VictoriaMetrics `query_range` requests; a graph's series run concurrently.
+- `graph_render.go` — draws one graph (plot, legend table) and writes the PNG.
+- `graph_plot.go` — plot primitives (palette, X/Y tickers, max line, series parsing and drawing).
+- `graph_legend.go` — the legend table (min/max/avg per series).
+- `utils.go` — value formatting, snake_case, PromQL `$variable` substitution.
 - `types.go` — `VMResponse`, `GraphConfig`, `SeriesConfig`, `TableRow`.
 - `rebuild-config.go` — `//go:build ignore` generator (run via `go generate`).
 - `lumographs.go` — **generated** (`// DO NOT EDIT`); `LumoGraphs map[string][]GraphConfig`.
@@ -65,19 +68,19 @@ Regenerate after editing YAML (requires network to reach GitHub):
 
 ```bash
 go generate ./...
-gofmt -w lumographs.go
 ```
 
 PromQL expressions use placeholders interpolated at query time (see
 `substituteVariables` in `utils.go`): `$service_name`, `$ns_service_name`,
 `$interval`, `$node_name`, `$cluster`, `$replication_set`, `$set`, `$rs_nm`,
-`$database`.
+`$database`, `$secondary` (always `.*`).
 
 ## Development Conventions
 
 - **Errors**: define static sentinel errors in `errors.go`; wrap with `%w`
   (`fmt.Errorf("%w: %w", ErrX, err)`). No dynamic `errors.New`/`fmt.Errorf`
-  without a wrapped sentinel (enforced by `err113`).
+  without a wrapped sentinel (enforced by `err113`). Exempt: the generator
+  `rebuild-config.go` (`//go:build ignore`, not linted) keeps its own errors.
 - **Fatal exits**: return errors up the stack; let the top-level `execute*` /
   `main` path call `zap.S().Fatal*`. Avoid fatal calls deep in the stack.
 - **Logging vs. output**: diagnostics/logs go to **stderr** via `zap`; machine-

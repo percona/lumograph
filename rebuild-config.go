@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/format"
 	"io"
 	"net/http"
 	"os"
@@ -386,8 +387,14 @@ func saveGraphConfigs(grouped map[string][]GraphConfig) error {
 
 	sb.WriteString("}\n")
 
+	// gofmt the output so a regenerate matches the committed file
+	src, err := format.Source([]byte(sb.String()))
+	if err != nil {
+		return fmt.Errorf("error formatting lumographs.go: %w", err)
+	}
+
 	// #nosec
-	if err := os.WriteFile("lumographs.go", []byte(sb.String()), 0o644); err != nil {
+	if err := os.WriteFile("lumographs.go", src, 0o644); err != nil {
 		return fmt.Errorf("error writing lumographs.go: %w", err)
 	}
 

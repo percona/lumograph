@@ -82,7 +82,7 @@ func loadConfig() (string, LumoConfig, error) {
 		fs.StringVar(&groupsStr, "groups", "", "Comma-separated list of graph groups render (required)")
 		fs.StringVar(&cfg.OutDir, "outdir", "", "Output directory for graphs (optional, defaults to service name)")
 		fs.StringVar(&cfg.Interval, "interval", "5m", "Interval duration for graphs (e.g., 5m, 1h)")
-		fs.StringVar(&startStr, "start", "", "Start time (YYYY-MM-DD HH:MM:SS, defaults to 24h ago)")
+		fs.StringVar(&startStr, "start", "", "Start time (YYYY-MM-DD HH:MM:SS, defaults to 24h before -end)")
 		fs.StringVar(&endStr, "end", "", "End time (YYYY-MM-DD HH:MM:SS, defaults to now)")
 		fs.StringVar(&lastStr, "last", "", "Relative lookback window (e.g., 30m, 12h, 7d); mutually exclusive with -start/-end")
 
@@ -172,19 +172,22 @@ func resolveTimeRange(startStr, endStr, lastStr string) (time.Time, time.Time, e
 		return now.Add(-dur), now, nil
 	}
 
-	start, end := now.Add(-24*time.Hour), now
+	end := now
 
 	var err error
-
-	if startStr != "" {
-		if start, err = time.ParseInLocation(timeFormat, startStr, time.Local); err != nil {
-			return time.Time{}, time.Time{}, fmt.Errorf("%w: -start: %w", ErrInvalidTime, err)
-		}
-	}
 
 	if endStr != "" {
 		if end, err = time.ParseInLocation(timeFormat, endStr, time.Local); err != nil {
 			return time.Time{}, time.Time{}, fmt.Errorf("%w: -end: %w", ErrInvalidTime, err)
+		}
+	}
+
+	// Without -start, show the 24 hours before -end
+	start := end.Add(-24 * time.Hour)
+
+	if startStr != "" {
+		if start, err = time.ParseInLocation(timeFormat, startStr, time.Local); err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("%w: -start: %w", ErrInvalidTime, err)
 		}
 	}
 
